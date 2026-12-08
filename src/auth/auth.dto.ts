@@ -35,6 +35,13 @@ export class AnonymousSignInRequest {
   locale!: string;
 }
 
+export class RefreshRequest {
+  @ApiProperty({ description: 'The latest refresh token of this session' })
+  @IsString()
+  @IsNotEmpty()
+  refreshToken!: string;
+}
+
 export class AuthUser {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -46,13 +53,15 @@ export class AuthUser {
   onboardingCompleted!: boolean;
 }
 
-export class AuthResponse {
+export class TokenPair {
   @ApiProperty({ description: 'JWT, valid for 15 minutes' })
   accessToken!: string;
 
-  @ApiProperty({ description: 'Opaque, valid for 90 days' })
+  @ApiProperty({ description: 'Opaque, valid for 90 days, works once' })
   refreshToken!: string;
+}
 
+export class AuthResponse extends TokenPair {
   @ApiProperty({ type: AuthUser })
   user!: AuthUser;
 }

@@ -62,3 +62,19 @@ export const authSessions = pgTable(
   },
   (table) => [index().on(table.userId)],
 );
+
+/**
+ * The refresh token hashes a session has rotated away. Presenting one again
+ * means the token was copied.
+ */
+export const authRotatedTokens = pgTable(
+  'auth_rotated_tokens',
+  {
+    tokenHash: varchar('token_hash', { length: 128 }).primaryKey(),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => authSessions.id, { onDelete: 'cascade' }),
+    rotatedAt: timestamptz('rotated_at').notNull().defaultNow(),
+  },
+  (table) => [index().on(table.sessionId)],
+);

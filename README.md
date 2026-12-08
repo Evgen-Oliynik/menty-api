@@ -59,7 +59,10 @@ Every endpoint needs `Authorization: Bearer <access token>` and answers
 `401 unauthorized` without a valid one, unless its controller or handler is
 marked `@Public()`. A handler reads the caller with `@CurrentAuth()`.
 
-`POST /auth/anonymous` creates a user and returns the first token pair. All of
+`POST /auth/anonymous` creates a user and returns the first token pair.
+`POST /auth/refresh` swaps a refresh token for a new pair; each token works once.
+Presenting a used one answers `401 refresh_token_reused` and revokes every
+session of that user, so a client must never run two refreshes at once. All of
 `/auth/*` shares one limit of 10 requests per minute per IP, counted in the
 process's memory.
 

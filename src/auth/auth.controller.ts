@@ -1,7 +1,19 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
-import { ApiCreatedResponse } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { AnonymousSignInRequest, AuthResponse } from './auth.dto.js';
+import {
+  AnonymousSignInRequest,
+  AuthResponse,
+  RefreshRequest,
+  TokenPair,
+} from './auth.dto.js';
 import { AuthService } from './auth.service.js';
 import { Public } from './public.decorator.js';
 
@@ -15,5 +27,12 @@ export class AuthController {
   @ApiCreatedResponse({ type: AuthResponse })
   anonymous(@Body() body: AnonymousSignInRequest): Promise<AuthResponse> {
     return this.auth.signInAnonymously(body);
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: TokenPair })
+  refresh(@Body() body: RefreshRequest): Promise<TokenPair> {
+    return this.auth.refresh(body.refreshToken);
   }
 }

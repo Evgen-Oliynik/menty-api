@@ -130,15 +130,18 @@ describe('anonymous auth', () => {
   });
 
   it('writes nothing for an invalid time zone', async () => {
-    const count = () => db.$count(users);
-    const before = await count();
+    // Other suites add users to the same database meanwhile, so look only for
+    // this request's: no other one sends this locale.
+    const locale = 'is-IS';
 
-    const response = await post({ ...body, timezone: 'Nowhere/City' }).expect(
-      400,
-    );
+    const response = await post({
+      ...body,
+      locale,
+      timezone: 'Nowhere/City',
+    }).expect(400);
 
     expect(response.body).toMatchObject({ code: 'validation_failed' });
-    expect(await count()).toBe(before);
+    expect(await db.$count(users, eq(users.locale, locale))).toBe(0);
   });
 
   it('lets a valid token through to a protected route', async () => {
