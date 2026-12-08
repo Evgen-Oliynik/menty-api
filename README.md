@@ -75,9 +75,6 @@ process's memory.
 | `pnpm test`      | Unit tests: `src/**/*.spec.ts`, no database    |
 | `pnpm test:int`  | Integration tests: `test/int/**/*.int-spec.ts` |
 
-Jest prints `ExperimentalWarning: VM Modules`: the project is ESM, and Jest
-needs that Node flag to load ES modules.
-
 `pnpm test:int` needs `docker compose up -d db`. Each run creates its own
 `menty_test_<random>` database on `TEST_DATABASE_ADMIN_URL`, migrates it and
 drops it afterwards.

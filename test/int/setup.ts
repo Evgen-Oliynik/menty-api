@@ -1,7 +1,7 @@
 /**
- * Jest `globalSetup`: a fresh, migrated database for this run, dropped by
- * `teardown.ts`. Jest loads this file outside its module mapper, so it must not
- * import project sources.
+ * Vitest `globalSetup`: a fresh, migrated database for this run, dropped by the
+ * returned teardown. It runs apart from the tests, so it imports no project
+ * sources.
  */
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -10,11 +10,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 
-declare global {
-  var dropTestDatabase: (() => Promise<void>) | undefined;
-}
-
-export default async function setup(): Promise<void> {
+export default async function setup(): Promise<() => Promise<void>> {
   // The first value wins: the shell, then `.env`, then the safe local values of
   // `.env.example`, so a `.env` that predates a variable still runs the tests.
   for (const file of ['.env', '.env.example']) {
@@ -41,14 +37,14 @@ export default async function setup(): Promise<void> {
     });
     await client.end();
   } catch (error) {
-    // Jest skips the teardown when the setup throws.
+    // No teardown is returned when the setup throws.
     await client.end();
     await drop();
     throw error;
   }
 
   process.env.DATABASE_URL = url.href;
-  globalThis.dropTestDatabase = drop;
+  return drop;
 }
 
 async function asAdmin(adminUrl: string, statement: string): Promise<void> {

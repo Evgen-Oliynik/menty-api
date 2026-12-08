@@ -39,7 +39,7 @@ describe('AnonymousSignInRequest', () => {
     ['locale', undefined],
     ['locale', 'x'.repeat(17)],
     ['isAnonymous', false],
-  ])('rejects %s = %p', async (field, value) => {
+  ])('rejects %s = %o', async (field, value) => {
     await expect(validate({ ...valid, [field]: value })).rejects.toMatchObject({
       response: {
         code: 'validation_failed',

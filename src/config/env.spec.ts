@@ -39,7 +39,7 @@ describe('validateEnv', () => {
     ['DATABASE_URL', 'localhost'],
     ['DATABASE_URL', 'mysql://localhost/db'],
     ['JWT_SECRET', 'x'.repeat(31)],
-  ])('names %s when it is %p', (name, value) => {
+  ])('names %s when it is %o', (name, value) => {
     expect(() => validateEnv({ ...valid, [name]: value })).toThrow(`${name}:`);
   });
 

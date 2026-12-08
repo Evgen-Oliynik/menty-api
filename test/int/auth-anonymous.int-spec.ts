@@ -130,7 +130,7 @@ describe('anonymous auth', () => {
   });
 
   it('writes nothing for an invalid time zone', async () => {
-    // Other suites add users to the same database meanwhile, so look only for
+    // Other suites add users to the same database, so look only for
     // this request's: no other one sends this locale.
     const locale = 'is-IS';
 

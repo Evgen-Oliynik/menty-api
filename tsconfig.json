@@ -12,7 +12,7 @@
     "sourceMap": true,
     "outDir": "./dist",
     "rootDir": ".",
-    "types": ["node", "jest"]
+    "types": ["node", "vitest/globals"]
   },
-  "include": ["src", "test", "drizzle.config.ts"]
+  "include": ["src", "test", "*.config.ts"]
 }
