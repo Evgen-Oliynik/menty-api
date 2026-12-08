@@ -1,0 +1,8 @@
+[
+  { "topic": "Music", "subtopics": ["Lo-fi", "Jazz", "Ambient", "Classical"] },
+  { "topic": "Podcasts", "subtopics": [] },
+  { "topic": "Reading", "subtopics": [] },
+  { "topic": "Sport", "subtopics": ["Running", "Gym", "Yoga"] },
+  { "topic": "Nature", "subtopics": [] },
+  { "topic": "Puzzles", "subtopics": [] }
+]

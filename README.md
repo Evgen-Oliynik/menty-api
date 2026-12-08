@@ -40,6 +40,36 @@ Environment variables are validated at startup (`src/config/env.ts`). A missing
 or invalid one stops the app and is named in the error. A new variable goes into
 both `src/config/env.ts` and `.env.example`.
 
+## Topic catalog
+
+`seeds/topics.json` is the catalog behind the quiz's topic bubbles (`GET
+/topics`), and the only place to change it:
+
+```json
+[{ "topic": "Music", "subtopics": ["Lo-fi", "Jazz"] }]
+```
+
+Edit the file, then re-seed:
+
+```sh
+pnpm seed:topics                  # applies the file to DATABASE_URL
+```
+
+Run it on a new database too, after `pnpm db:migrate`: until then the catalog is
+empty. A second run changes nothing. Topics show in file order.
+
+A topic is identified by its slug, made from its name (`Lo-fi` under `Music` is
+`music-lo-fi`), so a name needs a Latin letter or a digit, and two names with
+one slug stop the command. Removing a topic deactivates it (users may follow
+it); putting it back reactivates it. **Renaming one so that its slug changes is
+a removal plus a new topic**: followers stay with the old one.
+
+An icon is `seeds/topic-icons/<slug>.svg`, for a top-level topic only: one
+colour, `viewBox="0 0 24 24"`, `fill="currentColor"`, so the app can tint it. A
+topic without a file has no icon. The API serves the files as they are at
+`GET /topic-icons/<slug>.svg`, which clients may cache for a day; adding one
+needs no re-seed.
+
 ## API contract
 
 `openapi.json` describes the API, and `menty-mobile` generates its client from

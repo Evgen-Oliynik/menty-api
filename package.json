@@ -26,7 +26,8 @@
     "test": "vitest run",
     "test:int": "vitest run --config vitest.int.config.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "seed:topics": "nest build && node dist/topics/seed/seed.cli.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

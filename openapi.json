@@ -166,6 +166,28 @@
         ],
         "type": "object"
       },
+      "SubtopicResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Lo-fi",
+            "type": "string"
+          },
+          "slug": {
+            "example": "music-lo-fi",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "type": "object"
+      },
       "TokenPair": {
         "properties": {
           "accessToken": {
@@ -180,6 +202,42 @@
         "required": [
           "accessToken",
           "refreshToken"
+        ],
+        "type": "object"
+      },
+      "TopicResponse": {
+        "properties": {
+          "iconUrl": {
+            "description": "Absolute URL of the SVG icon, `null` when there is none",
+            "example": "http://localhost:3000/topic-icons/music.svg",
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "example": "Music",
+            "type": "string"
+          },
+          "slug": {
+            "example": "music",
+            "type": "string"
+          },
+          "subtopics": {
+            "items": {
+              "$ref": "#/components/schemas/SubtopicResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "iconUrl",
+          "subtopics"
         ],
         "type": "object"
       },
@@ -389,6 +447,40 @@
         },
         "tags": [
           "Me"
+        ]
+      }
+    },
+    "/topics": {
+      "get": {
+        "operationId": "TopicsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TopicResponse"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Topics"
         ]
       }
     }

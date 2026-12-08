@@ -7,6 +7,7 @@ import { type Env, validateEnv } from './config/env.js';
 import { DbModule } from './db/db.module.js';
 import { HealthModule } from './health/health.module.js';
 import { MeModule } from './me/me.module.js';
+import { TopicsModule } from './topics/topics.module.js';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { MeModule } from './me/me.module.js';
     AuthModule,
     HealthModule,
     MeModule,
+    TopicsModule,
   ],
 })
 export class AppModule implements OnModuleInit {
