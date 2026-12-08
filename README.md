@@ -10,8 +10,23 @@ Node version: `.nvmrc` (`nvm install`). pnpm version: `packageManager` in `packa
 
 ```sh
 pnpm install
-cp .env.example .env
+cp .env.example .env              # an older .env: add the variables it lacks
 ```
+
+## Local services
+
+```sh
+docker compose up -d --wait      # Postgres 18 + pgvector, and MinIO
+pnpm db:migrate                  # apply drizzle/ to DATABASE_URL
+```
+
+Postgres listens on `127.0.0.1:5432`, MinIO on `:9000` with its console on
+http://127.0.0.1:9001 (`MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`). Data lives in
+named volumes; `docker compose down -v` deletes it.
+
+Schema files are in `src/db/schema/`, one per ERD group, re-exported from its
+`index.ts`. After changing one, `pnpm db:generate` writes the migration into
+`drizzle/`; commit both.
 
 ## Run
 
@@ -36,3 +51,7 @@ both `src/config/env.ts` and `.env.example`.
 
 Jest prints `ExperimentalWarning: VM Modules`: the project is ESM, and Jest
 needs that Node flag to load ES modules.
+
+`pnpm test:int` needs `docker compose up -d db`. Each run creates its own
+`menty_test_<random>` database on `TEST_DATABASE_ADMIN_URL`, migrates it and
+drops it afterwards.

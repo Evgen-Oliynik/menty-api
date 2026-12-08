@@ -2,12 +2,25 @@ import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { envSchema, validateEnv } from './env.js';
 
-const valid = { NODE_ENV: 'test', PORT: '3000' };
+const valid = {
+  NODE_ENV: 'test',
+  PORT: '3000',
+  DATABASE_URL: 'postgres://user:pass@localhost:5432/db',
+};
+// In `.env.example` for the tests and docker compose; the app reads none.
+const toolingOnly = [
+  'TEST_DATABASE_ADMIN_URL',
+  'POSTGRES_USER',
+  'POSTGRES_PASSWORD',
+  'POSTGRES_DB',
+  'MINIO_ROOT_USER',
+  'MINIO_ROOT_PASSWORD',
+];
 const example = parseEnv(readFileSync('.env.example', 'utf8'));
 
 describe('validateEnv', () => {
   it('returns typed values', () => {
-    expect(validateEnv(valid)).toEqual({ NODE_ENV: 'test', PORT: 3000 });
+    expect(validateEnv(valid)).toEqual({ ...valid, PORT: 3000 });
   });
 
   it.each(Object.keys(valid))('names %s when it is missing', (name) => {
@@ -22,13 +35,15 @@ describe('validateEnv', () => {
     ['PORT', 'abc'],
     ['PORT', ''],
     ['PORT', '70000'],
+    ['DATABASE_URL', 'localhost'],
+    ['DATABASE_URL', 'mysql://localhost/db'],
   ])('names %s when it is %p', (name, value) => {
     expect(() => validateEnv({ ...valid, [name]: value })).toThrow(`${name}:`);
   });
 
   it('is satisfied by .env.example, which lists every variable', () => {
     expect(Object.keys(example).sort()).toEqual(
-      Object.keys(envSchema.shape).sort(),
+      [...Object.keys(envSchema.shape), ...toolingOnly].sort(),
     );
     expect(() => validateEnv(example)).not.toThrow();
   });

@@ -1,3 +1,5 @@
 allowBuilds:
   # Ships prebuilt binaries per platform; its build script only compiles a fallback.
   '@parcel/watcher': false
+  # Same: the binary comes from a per-platform optional dependency.
+  esbuild: false

@@ -1,0 +1,42 @@
+# Local services for development and the integration tests. Compose reads the
+# variables from `.env`; the defaults repeat `.env.example`. Ports are bound to
+# this machine only.
+name: menty-api
+
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-menty}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-menty}
+      POSTGRES_DB: ${POSTGRES_DB:-menty}
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      # Postgres 18 images keep the data under a versioned subfolder of this one.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the server that runs during first-time init listens on none.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER"']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  minio:
+    # MinIO Inc. no longer publishes images; this is Chainguard's build of it.
+    # Their free tier has only `latest`, so the digest pins the version
+    # (RELEASE.2026-12-07T00-10-36Z).
+    image: cgr.dev/chainguard/minio:latest@sha256:b76ffa2ab2e8ce1e2616995370c6c512c8acca40643f3c4240be6b1a67ae504c
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-menty}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-menty-local-secret}
+    ports:
+      - '127.0.0.1:9000:9000' # S3 API
+      - '127.0.0.1:9001:9001' # web console
+    volumes:
+      - minio-data:/data
+
+volumes:
+  db-data:
+  minio-data:
