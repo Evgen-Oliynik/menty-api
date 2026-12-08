@@ -125,6 +125,15 @@ Every feed endpoint is `403 onboarding_required` until onboarding is complete
 (`src/feed/onboarding-completed.guard.ts`). No feed is built yet:
 `GET /feed/today` answers `waiting`, with the time the next one is due.
 
+## Settings
+
+`GET /settings` returns the feed's length and delivery time, plus the two quiz
+answers the Settings screen summarises. `PATCH /settings` changes `feedMinutes`
+(5, 15 or 30) and `deliveryTime` (`HH:MM` in steps of 5 minutes); anything else
+is `422 validation_failed`. Both are `409 onboarding_incomplete` before
+onboarding is complete. Completing onboarding again replaces both values with
+the quiz's.
+
 ## Test
 
 | Command          | What it runs                                   |

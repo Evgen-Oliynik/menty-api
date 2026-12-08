@@ -5,6 +5,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { invalidInput } from '../common/errors/unprocessable.js';
 import { DB, type Db } from '../db/db.module.js';
 import {
   onboardingAnswers,
@@ -15,7 +16,6 @@ import {
   userTopics,
 } from '../db/schema/index.js';
 import { ANSWER_KEYS, nextKey, type Answers } from './answers.js';
-import { invalidAnswer } from './invalid-answer.js';
 import {
   balanceStart,
   DEFAULT_LIMITS,
@@ -215,7 +215,7 @@ export class OnboardingService {
       .from(topics)
       .where(and(inArray(topics.id, ids), eq(topics.isActive, true)));
     if (active.length !== ids.length) {
-      throw invalidAnswer({
+      throw invalidInput({
         'answer.topicIds': ['every id must be an active topic'],
       });
     }

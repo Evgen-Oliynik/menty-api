@@ -9,6 +9,7 @@ import { FeedModule } from './feed/feed.module.js';
 import { HealthModule } from './health/health.module.js';
 import { MeModule } from './me/me.module.js';
 import { OnboardingModule } from './onboarding/onboarding.module.js';
+import { SettingsModule } from './settings/settings.module.js';
 import { TopicsModule } from './topics/topics.module.js';
 
 @Module({
@@ -21,6 +22,7 @@ import { TopicsModule } from './topics/topics.module.js';
     MeModule,
     OnboardingModule,
     FeedModule,
+    SettingsModule,
     TopicsModule,
   ],
 })

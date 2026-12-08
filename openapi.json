@@ -41,6 +41,35 @@
         ],
         "type": "object"
       },
+      "AnswersSummary": {
+        "properties": {
+          "format": {
+            "enum": [
+              "read",
+              "listen",
+              "watch",
+              "do",
+              "not_sure"
+            ],
+            "type": "string"
+          },
+          "hardest": {
+            "enum": [
+              "morning",
+              "daytime",
+              "evening",
+              "late_night",
+              "not_sure"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "hardest",
+          "format"
+        ],
+        "type": "object"
+      },
       "AuthResponse": {
         "properties": {
           "accessToken": {
@@ -513,6 +542,38 @@
         ],
         "type": "object"
       },
+      "SettingsResponse": {
+        "properties": {
+          "answersSummary": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswersSummary"
+              }
+            ],
+            "description": "The quiz answers as stored"
+          },
+          "deliveryTime": {
+            "description": "`HH:MM` in the user's time zone",
+            "example": "18:00",
+            "type": "string"
+          },
+          "feedMinutes": {
+            "description": "The daily length of the feed",
+            "enum": [
+              5,
+              15,
+              30
+            ],
+            "type": "number"
+          }
+        },
+        "required": [
+          "feedMinutes",
+          "deliveryTime",
+          "answersSummary"
+        ],
+        "type": "object"
+      },
       "SubtopicResponse": {
         "properties": {
           "id": {
@@ -600,6 +661,24 @@
             "example": "Europe/Kyiv",
             "maxLength": 64,
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSettingsRequest": {
+        "properties": {
+          "deliveryTime": {
+            "description": "`HH:MM` in the user's time zone, in steps of 5 minutes",
+            "example": "18:00",
+            "type": "string"
+          },
+          "feedMinutes": {
+            "enum": [
+              5,
+              15,
+              30
+            ],
+            "type": "number"
           }
         },
         "type": "object"
@@ -1165,6 +1244,76 @@
         },
         "tags": [
           "Onboarding"
+        ]
+      }
+    },
+    "/settings": {
+      "get": {
+        "operationId": "SettingsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Settings"
+        ]
+      },
+      "patch": {
+        "operationId": "SettingsController_update",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Settings"
         ]
       }
     },
