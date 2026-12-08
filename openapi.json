@@ -154,6 +154,252 @@
         ],
         "type": "object"
       },
+      "OnboardingAnswers": {
+        "properties": {
+          "q1_drains": {
+            "allOf": [
+              {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "categories": {
+                        "items": {
+                          "enum": [
+                            "news",
+                            "social",
+                            "work_chats",
+                            "games"
+                          ],
+                          "type": "string"
+                        },
+                        "minItems": 1,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "categories"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "notSure": {
+                        "enum": [
+                          true
+                        ],
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "notSure"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            ]
+          },
+          "q2_phone_hours": {
+            "allOf": [
+              {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "hours": {
+                        "maximum": 12,
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "hours"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "skipped": {
+                        "enum": [
+                          true
+                        ],
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "skipped"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            ]
+          },
+          "q3_topics": {
+            "allOf": [
+              {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "topicIds": {
+                        "items": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "minItems": 1,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "topicIds"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "notSure": {
+                        "enum": [
+                          true
+                        ],
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "notSure"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            ]
+          },
+          "q4_goal": {
+            "allOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "goal": {
+                    "enum": [
+                      "sleep",
+                      "anxiety",
+                      "focus",
+                      "not_sure"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "goal"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "q5_hardest": {
+            "allOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "time": {
+                    "enum": [
+                      "morning",
+                      "daytime",
+                      "evening",
+                      "late_night",
+                      "not_sure"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "time"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "q6_format": {
+            "allOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "format": {
+                    "enum": [
+                      "read",
+                      "listen",
+                      "watch",
+                      "do",
+                      "not_sure"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "format"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "q6_minutes": {
+            "allOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "minutes": {
+                    "enum": [
+                      5,
+                      15,
+                      30
+                    ],
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "minutes"
+                ],
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "OnboardingResponse": {
+        "properties": {
+          "answers": {
+            "$ref": "#/components/schemas/OnboardingAnswers"
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "nextKey": {
+            "description": "The first quiz screen without an answer",
+            "enum": [
+              "q1_drains",
+              "q2_phone_hours",
+              "q3_topics",
+              "q4_goal",
+              "q5_hardest",
+              "q6"
+            ],
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "answers",
+          "nextKey",
+          "completed"
+        ],
+        "type": "object"
+      },
       "RefreshRequest": {
         "properties": {
           "refreshToken": {
@@ -447,6 +693,284 @@
         },
         "tags": [
           "Me"
+        ]
+      }
+    },
+    "/onboarding": {
+      "get": {
+        "operationId": "OnboardingController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/onboarding/answers/{key}": {
+      "put": {
+        "operationId": "OnboardingController_saveAnswer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "enum": [
+                "q1_drains",
+                "q2_phone_hours",
+                "q3_topics",
+                "q4_goal",
+                "q5_hardest",
+                "q6_minutes",
+                "q6_format"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "answer": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "categories": {
+                                "items": {
+                                  "enum": [
+                                    "news",
+                                    "social",
+                                    "work_chats",
+                                    "games"
+                                  ],
+                                  "type": "string"
+                                },
+                                "minItems": 1,
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "categories"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "notSure": {
+                                "enum": [
+                                  true
+                                ],
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "notSure"
+                            ],
+                            "type": "object"
+                          }
+                        ]
+                      },
+                      {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "hours": {
+                                "maximum": 12,
+                                "minimum": 0,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "hours"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "skipped": {
+                                "enum": [
+                                  true
+                                ],
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "skipped"
+                            ],
+                            "type": "object"
+                          }
+                        ]
+                      },
+                      {
+                        "anyOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "topicIds": {
+                                "items": {
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                  "type": "string"
+                                },
+                                "minItems": 1,
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "topicIds"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "notSure": {
+                                "enum": [
+                                  true
+                                ],
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "notSure"
+                            ],
+                            "type": "object"
+                          }
+                        ]
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "goal": {
+                            "enum": [
+                              "sleep",
+                              "anxiety",
+                              "focus",
+                              "not_sure"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "goal"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "time": {
+                            "enum": [
+                              "morning",
+                              "daytime",
+                              "evening",
+                              "late_night",
+                              "not_sure"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "time"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "minutes": {
+                            "enum": [
+                              5,
+                              15,
+                              30
+                            ],
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "minutes"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "format": {
+                            "enum": [
+                              "read",
+                              "listen",
+                              "watch",
+                              "do",
+                              "not_sure"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "format"
+                        ],
+                        "type": "object"
+                      }
+                    ],
+                    "description": "Must be the shape that belongs to `key`"
+                  }
+                },
+                "required": [
+                  "answer"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Onboarding"
         ]
       }
     },

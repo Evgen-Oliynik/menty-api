@@ -107,6 +107,13 @@ proxy's budget; too high and a client can fake its IP to get a new one.
 `GET /me` returns the signed-in user; `PATCH /me` changes their `timezone` and
 `locale`.
 
+## Onboarding quiz
+
+`PUT /onboarding/answers/{key}` saves one answer as `{ "answer": ... }`, also
+after onboarding is complete; `GET /onboarding` returns the answers and the
+screen to resume at (`nextKey`). The keys and what each takes are in
+`src/onboarding/answers.ts`. A bad key or answer is `422 validation_failed`.
+
 ## Test
 
 | Command          | What it runs                                   |
