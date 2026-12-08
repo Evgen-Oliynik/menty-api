@@ -1,0 +1,3 @@
+allowBuilds:
+  # Ships prebuilt binaries per platform; its build script only compiles a fallback.
+  '@parcel/watcher': false
