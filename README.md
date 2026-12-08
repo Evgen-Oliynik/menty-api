@@ -60,9 +60,12 @@ Every endpoint needs `Authorization: Bearer <access token>` and answers
 marked `@Public()`. A handler reads the caller with `@CurrentAuth()`.
 
 `POST /auth/anonymous` creates a user and returns the first token pair.
-`POST /auth/refresh` swaps a refresh token for a new pair; each token works once.
-Presenting a used one answers `401 refresh_token_reused` and revokes every
-session of that user, so a client must never run two refreshes at once. All of
+`POST /auth/refresh` swaps a refresh token for a new pair. A client that lost the
+response may retry with the old token: the session's last replaced token works
+once more within 60 seconds, and the pair it returns replaces the lost one. Any
+other use of a replaced token answers `401 refresh_token_reused` and revokes
+every session of that user. A client must still never run two refreshes at once:
+only one of the two pairs stays current. All of
 `/auth/*` shares one limit of 10 requests per minute per IP, counted in the
 process's memory.
 

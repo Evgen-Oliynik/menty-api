@@ -1,6 +1,6 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { DB, type Db } from '../db/db.module.js';
 import {
   authRotatedTokens,
@@ -16,9 +16,12 @@ import type {
 import {
   createRefreshToken,
   hashRefreshToken,
+  REFRESH_RETRY_WINDOW_SECONDS,
   REFRESH_TOKEN_TTL_MS,
   type AccessTokenPayload,
 } from './tokens.js';
+
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 @Injectable()
 export class AuthService {
@@ -68,42 +71,87 @@ export class AuthService {
 
   /**
    * Swaps a refresh token for a new pair; the session stays the same. A token
-   * that was already swapped revokes every session of its user.
+   * that was already swapped revokes every session of its user, unless this is
+   * a retry (see `rotateOnRetry`).
    */
   async refresh(presented: string): Promise<TokenPair> {
     const presentedHash = hashRefreshToken(presented);
     const refreshToken = createRefreshToken();
+    const nextHash = hashRefreshToken(refreshToken);
 
-    const session = await this.db.transaction(async (tx) => {
-      // One conditional UPDATE: a concurrent refresh waits on the row, then
-      // matches nothing.
-      const [session] = await tx
-        .update(authSessions)
-        .set({
-          refreshTokenHash: hashRefreshToken(refreshToken),
-          expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
-        })
-        .where(
-          and(
-            eq(authSessions.refreshTokenHash, presentedHash),
-            isNull(authSessions.revokedAt),
-            gt(authSessions.expiresAt, new Date()),
-          ),
-        )
-        .returning({ id: authSessions.id, userId: authSessions.userId });
-      if (session) {
-        await tx
-          .insert(authRotatedTokens)
-          .values({ tokenHash: presentedHash, sessionId: session.id });
-      }
-      return session;
-    });
+    const session = await this.db.transaction(
+      async (tx) =>
+        (await this.rotate(tx, presentedHash, nextHash)) ??
+        (await this.rotateOnRetry(tx, presentedHash, nextHash)),
+    );
     if (!session) return this.rejectRefresh(presentedHash);
 
     return {
       accessToken: await this.signAccessToken(session.userId, session.id),
       refreshToken,
     };
+  }
+
+  /** Replaces the current token of a live session, if `currentHash` is one. */
+  private async rotate(tx: Tx, currentHash: string, nextHash: string) {
+    // One conditional UPDATE: a concurrent refresh waits on the row, then
+    // matches nothing.
+    const [session] = await tx
+      .update(authSessions)
+      .set({
+        refreshTokenHash: nextHash,
+        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+      })
+      .where(
+        and(
+          eq(authSessions.refreshTokenHash, currentHash),
+          isNull(authSessions.revokedAt),
+          gt(authSessions.expiresAt, new Date()),
+        ),
+      )
+      .returning({ id: authSessions.id, userId: authSessions.userId });
+    if (session) {
+      // Not the column's now(), which is when the transaction began: one that
+      // waited for the row would date its token before the one it follows.
+      await tx.insert(authRotatedTokens).values({
+        tokenHash: currentHash,
+        sessionId: session.id,
+        rotatedAt: sql`clock_timestamp()`,
+      });
+    }
+    return session;
+  }
+
+  /**
+   * A retry presents the token its session rotated away last, within the retry
+   * window. It rotates the session again, so the same token cannot retry twice.
+   */
+  private async rotateOnRetry(tx: Tx, presentedHash: string, nextHash: string) {
+    // Locks the session, so that of two retries the second sees the first.
+    const [session] = await tx
+      .select({
+        id: authSessions.id,
+        currentHash: authSessions.refreshTokenHash,
+      })
+      .from(authRotatedTokens)
+      .innerJoin(authSessions, eq(authSessions.id, authRotatedTokens.sessionId))
+      .where(eq(authRotatedTokens.tokenHash, presentedHash))
+      .for('update', { of: authSessions });
+    if (!session) return undefined;
+
+    const [latest] = await tx
+      .select({
+        tokenHash: authRotatedTokens.tokenHash,
+        inWindow: sql<boolean>`${authRotatedTokens.rotatedAt} > clock_timestamp() - make_interval(secs => ${REFRESH_RETRY_WINDOW_SECONDS})`,
+      })
+      .from(authRotatedTokens)
+      .where(eq(authRotatedTokens.sessionId, session.id))
+      .orderBy(desc(authRotatedTokens.rotatedAt))
+      .limit(1);
+    if (latest.tokenHash !== presentedHash || !latest.inWindow)
+      return undefined;
+
+    return this.rotate(tx, session.currentHash, nextHash);
   }
 
   /** Why a token did not rotate; on reuse, signs its user out everywhere. */

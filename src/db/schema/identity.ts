@@ -65,7 +65,7 @@ export const authSessions = pgTable(
 
 /**
  * The refresh token hashes a session has rotated away. Presenting one again
- * means the token was copied.
+ * means the token was copied, except for a short retry of the latest one.
  */
 export const authRotatedTokens = pgTable(
   'auth_rotated_tokens',

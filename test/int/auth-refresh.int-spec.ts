@@ -8,7 +8,7 @@ import { AppModule } from '../../src/app.module.js';
 import type { AuthResponse, TokenPair } from '../../src/auth/auth.dto.js';
 import { hashRefreshToken } from '../../src/auth/tokens.js';
 import { DB, type Db } from '../../src/db/db.module.js';
-import { authSessions } from '../../src/db/schema/index.js';
+import { authRotatedTokens, authSessions } from '../../src/db/schema/index.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -146,21 +146,137 @@ describe('refresh token rotation', () => {
     ]);
   });
 
-  it('lets exactly one of two concurrent refreshes succeed', async () => {
+  /** Makes a token's rotation look `seconds` old, instead of waiting. */
+  const ageRotation = (refreshToken: string, seconds: number) =>
+    db
+      .update(authRotatedTokens)
+      .set({ rotatedAt: new Date(Date.now() - seconds * 1000) })
+      .where(eq(authRotatedTokens.tokenHash, hashRefreshToken(refreshToken)));
+
+  const expectAllRevoked = async (userId: string) => {
+    const sessions = await sessionsOf(userId);
+    expect(sessions).toHaveLength(2);
+    for (const session of sessions) {
+      expect(session.revokedAt).toBeInstanceOf(Date);
+    }
+  };
+
+  /** A user with two sessions, the first of them rotated once. */
+  const rotatedOnce = async () => {
+    const first = await signIn();
+    // Its own token per test: the tests share one database.
+    await addSession(first.user.id, `other-device-${first.user.id}`);
+    const second = await rotate(first.refreshToken);
+    return { first, second, userId: first.user.id };
+  };
+
+  it('rotates again when the last token is retried in the window', async () => {
+    const { first, second, userId } = await rotatedOnce();
+    await ageRotation(first.refreshToken, 50);
+
+    const retried = await rotate(first.refreshToken);
+
+    expect(retried.refreshToken).not.toBe(second.refreshToken);
+    const sessions = await sessionsOf(userId);
+    expect(sessions.map((s) => s.revokedAt)).toEqual([null, null]);
+    expect(sessions.map((s) => s.refreshTokenHash)).toContain(
+      hashRefreshToken(retried.refreshToken),
+    );
+    expect(jwt.verify(retried.accessToken)).toMatchObject({ sub: userId });
+    await rotate(retried.refreshToken);
+  });
+
+  it('treats a retry after the window as reuse', async () => {
+    const { first, userId } = await rotatedOnce();
+    await ageRotation(first.refreshToken, 61);
+
+    await expectRejected(first.refreshToken, 'refresh_token_reused');
+
+    await expectAllRevoked(userId);
+  });
+
+  it('treats an older token as reuse, even in the window', async () => {
+    const { first, second, userId } = await rotatedOnce();
+    await rotate(second.refreshToken);
+
+    await expectRejected(first.refreshToken, 'refresh_token_reused');
+
+    await expectAllRevoked(userId);
+  });
+
+  it('treats a second retry of the same token as reuse', async () => {
+    const { first, userId } = await rotatedOnce();
+    await rotate(first.refreshToken);
+
+    await expectRejected(first.refreshToken, 'refresh_token_reused');
+
+    await expectAllRevoked(userId);
+  });
+
+  it('records the token a retry replaced as rotated', async () => {
+    const { first, second, userId } = await rotatedOnce();
+    const retried = await rotate(first.refreshToken);
+
+    // `second` is now the last replaced token, so it gets the one retry; after
+    // that `retried` is the last one, and `second` is just a used token.
+    await rotate(second.refreshToken);
+    expect(retried.refreshToken).not.toBe(second.refreshToken);
+    await expectRejected(second.refreshToken, 'refresh_token_reused');
+
+    await expectAllRevoked(userId);
+  });
+
+  it.each([
+    ['revoked', { revokedAt: new Date() }],
+    ['expired', { expiresAt: new Date(Date.now() - 1000) }],
+  ])('rejects a retry for a %s session', async (_, change) => {
+    const { first, second, userId } = await rotatedOnce();
+    await db
+      .update(authSessions)
+      .set(change)
+      .where(
+        eq(
+          authSessions.refreshTokenHash,
+          hashRefreshToken(second.refreshToken),
+        ),
+      );
+
+    await expectRejected(first.refreshToken, 'refresh_token_reused');
+
+    await expectAllRevoked(userId);
+  });
+
+  it('counts the second of two concurrent refreshes as a retry', async () => {
     const { refreshToken, user } = await signIn();
 
+    const pairs = await Promise.all([
+      rotate(refreshToken),
+      rotate(refreshToken),
+    ]);
+
+    // Both are answered, but only one of the two pairs is the current one.
+    const [session] = await sessionsOf(user.id);
+    expect(session.revokedAt).toBeNull();
+    expect(
+      pairs.filter(
+        (p) => hashRefreshToken(p.refreshToken) === session.refreshTokenHash,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('lets only one of two concurrent retries succeed', async () => {
+    const { first, userId } = await rotatedOnce();
+
     const responses = await Promise.all([
-      refresh(refreshToken),
-      refresh(refreshToken),
+      refresh(first.refreshToken),
+      refresh(first.refreshToken),
     ]);
 
     expect(responses.map((r) => r.status).sort()).toEqual([200, 401]);
-    // The loser presented a rotated token, so the winner is signed out too.
     expect(responses.find((r) => r.status === 401)?.body).toMatchObject({
       code: 'refresh_token_reused',
     });
-    const [session] = await sessionsOf(user.id);
-    expect(session.revokedAt).toBeInstanceOf(Date);
+    await expectAllRevoked(userId);
   });
 
   it('rejects a request without a token', async () => {
