@@ -2,13 +2,19 @@
 import {
   boolean,
   index,
+  jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
+  real,
+  smallint,
   text,
+  time,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { createdAt, primaryId, timestamptz } from './columns.js';
+import { createdAt, primaryId, timestamptz, updatedAt } from './columns.js';
+import { contentFormat, phoneTimeEstimate, scrollCategory } from './enums.js';
 
 export const devicePlatform = pgEnum('device_platform', ['ios', 'android']);
 
@@ -21,10 +27,7 @@ export const users = pgTable('users', {
   isAnonymous: boolean('is_anonymous').notNull().default(true),
   onboardingCompletedAt: timestamptz('onboarding_completed_at'),
   createdAt: createdAt(),
-  updatedAt: timestamptz('updated_at')
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
+  updatedAt: updatedAt(),
   deletedAt: timestamptz('deleted_at'),
 });
 
@@ -77,4 +80,33 @@ export const authRotatedTokens = pgTable(
     rotatedAt: timestamptz('rotated_at').notNull().defaultNow(),
   },
   (table) => [index().on(table.sessionId)],
+);
+
+/** One row per user, created with the user. Times are in the user's zone. */
+export const userSettings = pgTable('user_settings', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id),
+  feedMaxItems: smallint('feed_max_items').notNull().default(30),
+  feedDeliveryTime: time('feed_delivery_time').notNull().default('18:00'),
+  quietHoursStart: time('quiet_hours_start').default('23:00'),
+  quietHoursEnd: time('quiet_hours_end').default('08:00'),
+  readerTextScale: real('reader_text_scale').notNull().default(1),
+  preferredFormats: contentFormat('preferred_formats').array(),
+  drainCategories: scrollCategory('drain_categories').array(),
+  phoneTimeEstimate: phoneTimeEstimate('phone_time_estimate'),
+  updatedAt: updatedAt(),
+});
+
+export const onboardingAnswers = pgTable(
+  'onboarding_answers',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    questionKey: varchar('question_key', { length: 48 }).notNull(),
+    answer: jsonb('answer').notNull(),
+    answeredAt: timestamptz('answered_at').notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.questionKey] })],
 );

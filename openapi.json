@@ -123,6 +123,37 @@
         ],
         "type": "object"
       },
+      "MeResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isAnonymous": {
+            "type": "boolean"
+          },
+          "locale": {
+            "example": "en-US",
+            "type": "string"
+          },
+          "onboardingCompleted": {
+            "type": "boolean"
+          },
+          "timezone": {
+            "description": "IANA time zone name",
+            "example": "Europe/Kyiv",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "isAnonymous",
+          "onboardingCompleted",
+          "timezone",
+          "locale"
+        ],
+        "type": "object"
+      },
       "RefreshRequest": {
         "properties": {
           "refreshToken": {
@@ -150,6 +181,22 @@
           "accessToken",
           "refreshToken"
         ],
+        "type": "object"
+      },
+      "UpdateMeRequest": {
+        "properties": {
+          "locale": {
+            "example": "en-US",
+            "maxLength": 16,
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA time zone name",
+            "example": "Europe/Kyiv",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
         "type": "object"
       }
     }
@@ -272,6 +319,76 @@
         },
         "tags": [
           "Health"
+        ]
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "MeController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Me"
+        ]
+      },
+      "patch": {
+        "operationId": "MeController_update",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Me"
         ]
       }
     }

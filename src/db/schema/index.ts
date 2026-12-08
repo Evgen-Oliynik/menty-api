@@ -3,4 +3,6 @@
  * one file per ERD group (`identity.ts`, ...). Tables are added by the phase
  * that first uses them.
  */
+export * from './enums.js';
 export * from './identity.js';
+export * from './pulse.js';

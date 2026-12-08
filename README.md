@@ -74,6 +74,9 @@ front of the API (default `0`: clients connect directly), so the limit counts
 each client's own IP, read from `X-Forwarded-For`. Too low and clients share a
 proxy's budget; too high and a client can fake its IP to get a new one.
 
+`GET /me` returns the signed-in user; `PATCH /me` changes their `timezone` and
+`locale`.
+
 ## Test
 
 | Command          | What it runs                                   |

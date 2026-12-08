@@ -11,3 +11,10 @@ export const timestamptz = (name: string) =>
   timestamp(name, { withTimezone: true });
 
 export const createdAt = () => timestamptz('created_at').notNull().defaultNow();
+
+/** Set on insert, and again on every update made through Drizzle. */
+export const updatedAt = () =>
+  timestamptz('updated_at')
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());

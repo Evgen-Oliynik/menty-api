@@ -7,6 +7,7 @@ import {
   authSessions,
   devices,
   users,
+  userSettings,
 } from '../db/schema/index.js';
 import type {
   AnonymousSignInRequest,
@@ -30,7 +31,7 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  /** A new anonymous user, its device and its first session, or none of them. */
+  /** A new anonymous user, its settings, device and session, or none of them. */
   async signInAnonymously(
     request: AnonymousSignInRequest,
   ): Promise<AuthResponse> {
@@ -42,6 +43,7 @@ export class AuthService {
         .insert(users)
         .values({ timezone, locale, isAnonymous: true })
         .returning();
+      await tx.insert(userSettings).values({ userId: user.id });
       const [device] = await tx
         .insert(devices)
         .values({ userId: user.id, platform, appVersion, osVersion })

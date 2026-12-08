@@ -6,6 +6,7 @@ import { ErrorsModule } from './common/errors/errors.module.js';
 import { type Env, validateEnv } from './config/env.js';
 import { DbModule } from './db/db.module.js';
 import { HealthModule } from './health/health.module.js';
+import { MeModule } from './me/me.module.js';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { HealthModule } from './health/health.module.js';
     DbModule,
     AuthModule,
     HealthModule,
+    MeModule,
   ],
 })
 export class AppModule implements OnModuleInit {
