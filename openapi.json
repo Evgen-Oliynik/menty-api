@@ -1,6 +1,87 @@
 {
   "components": {
     "schemas": {
+      "AnonymousSignInRequest": {
+        "properties": {
+          "appVersion": {
+            "example": "1.0.0",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "locale": {
+            "example": "en-US",
+            "maxLength": 16,
+            "type": "string"
+          },
+          "osVersion": {
+            "example": "19.2",
+            "maxLength": 32,
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "ios",
+              "android"
+            ],
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA time zone name",
+            "example": "Europe/Kyiv",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "appVersion",
+          "osVersion",
+          "timezone",
+          "locale"
+        ],
+        "type": "object"
+      },
+      "AuthResponse": {
+        "properties": {
+          "accessToken": {
+            "description": "JWT, valid for 15 minutes",
+            "type": "string"
+          },
+          "refreshToken": {
+            "description": "Opaque, valid for 90 days",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "user"
+        ],
+        "type": "object"
+      },
+      "AuthUser": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isAnonymous": {
+            "type": "boolean"
+          },
+          "onboardingCompleted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "isAnonymous",
+          "onboardingCompleted"
+        ],
+        "type": "object"
+      },
       "ErrorResponse": {
         "properties": {
           "code": {
@@ -52,6 +133,47 @@
   },
   "openapi": "3.0.0",
   "paths": {
+    "/auth/anonymous": {
+      "post": {
+        "operationId": "AuthController_anonymous",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnonymousSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_check",

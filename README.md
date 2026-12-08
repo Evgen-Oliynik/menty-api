@@ -53,6 +53,16 @@ properties are rejected. Every error is
 `{ statusCode, code, message, details? }`; for a code of your own see
 `src/common/errors/error.filter.ts`.
 
+## Auth
+
+Every endpoint needs `Authorization: Bearer <access token>` and answers
+`401 unauthorized` without a valid one, unless its controller or handler is
+marked `@Public()`. A handler reads the caller with `@CurrentAuth()`.
+
+`POST /auth/anonymous` creates a user and returns the first token pair. All of
+`/auth/*` shares one limit of 10 requests per minute per IP, counted in the
+process's memory.
+
 ## Test
 
 | Command          | What it runs                                   |

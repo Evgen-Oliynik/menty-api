@@ -11,6 +11,7 @@ export async function exportOpenApi(): Promise<string> {
   process.env.NODE_ENV ??= 'production';
   process.env.PORT ??= '3000';
   process.env.DATABASE_URL ??= 'postgres://unused@127.0.0.1:1/unused';
+  process.env.JWT_SECRET ??= 'unused'.repeat(6);
   const { AppModule } = await import('../app.module.js');
 
   // Preview mode reads the modules' metadata and instantiates no provider.

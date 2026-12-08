@@ -6,6 +6,7 @@ const valid = {
   NODE_ENV: 'test',
   PORT: '3000',
   DATABASE_URL: 'postgres://user:pass@localhost:5432/db',
+  JWT_SECRET: 'x'.repeat(32),
 };
 // In `.env.example` for the tests and docker compose; the app reads none.
 const toolingOnly = [
@@ -37,6 +38,7 @@ describe('validateEnv', () => {
     ['PORT', '70000'],
     ['DATABASE_URL', 'localhost'],
     ['DATABASE_URL', 'mysql://localhost/db'],
+    ['JWT_SECRET', 'x'.repeat(31)],
   ])('names %s when it is %p', (name, value) => {
     expect(() => validateEnv({ ...valid, [name]: value })).toThrow(`${name}:`);
   });
