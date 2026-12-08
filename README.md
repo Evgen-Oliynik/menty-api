@@ -40,6 +40,19 @@ Environment variables are validated at startup (`src/config/env.ts`). A missing
 or invalid one stops the app and is named in the error. A new variable goes into
 both `src/config/env.ts` and `.env.example`.
 
+## API contract
+
+`openapi.json` describes the API, and `menty-mobile` generates its client from
+it. After changing a controller or a DTO, run `pnpm openapi:export` and commit
+the file; `pnpm test` fails while it is stale. It needs no server or database.
+Swagger UI is at http://localhost:3000/docs when `NODE_ENV=development`.
+
+Request and response bodies are DTO classes with `@ApiProperty` (never Drizzle
+rows); request ones also carry `class-validator` decorators, since unknown
+properties are rejected. Every error is
+`{ statusCode, code, message, details? }`; for a code of your own see
+`src/common/errors/error.filter.ts`.
+
 ## Test
 
 | Command          | What it runs                                   |

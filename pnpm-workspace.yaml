@@ -3,3 +3,5 @@ allowBuilds:
   '@parcel/watcher': false
   # Same: the binary comes from a per-platform optional dependency.
   esbuild: false
+  # Install-time telemetry, pulled in by swagger-ui-dist.
+  '@scarf/scarf': false
