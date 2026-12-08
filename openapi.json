@@ -400,6 +400,73 @@
         ],
         "type": "object"
       },
+      "PlanResponse": {
+        "properties": {
+          "balanceStart": {
+            "example": 65,
+            "type": "number"
+          },
+          "deliveryTime": {
+            "description": "`HH:MM` in the user's time zone",
+            "example": "18:00",
+            "type": "string"
+          },
+          "drains": {
+            "items": {
+              "enum": [
+                "news",
+                "social",
+                "work_chats",
+                "games"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "feedMinutes": {
+            "description": "The daily length of the feed",
+            "example": 15,
+            "type": "number"
+          },
+          "goal": {
+            "enum": [
+              "sleep",
+              "anxiety",
+              "focus",
+              "not_sure"
+            ],
+            "type": "string"
+          },
+          "hardest": {
+            "enum": [
+              "morning",
+              "daytime",
+              "evening",
+              "late_night",
+              "not_sure"
+            ],
+            "type": "string"
+          },
+          "topTopics": {
+            "description": "Topic names in pick order, parents before subtopics",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "hardest",
+          "goal",
+          "feedMinutes",
+          "deliveryTime",
+          "topTopics",
+          "drains",
+          "balanceStart"
+        ],
+        "type": "object"
+      },
       "RefreshRequest": {
         "properties": {
           "refreshToken": {
@@ -956,6 +1023,68 @@
         },
         "responses": {
           "204": {
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/onboarding/complete": {
+      "post": {
+        "operationId": "OnboardingController_complete",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Onboarding"
+        ]
+      }
+    },
+    "/onboarding/plan": {
+      "get": {
+        "operationId": "OnboardingController_plan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
+              }
+            },
             "description": ""
           },
           "default": {

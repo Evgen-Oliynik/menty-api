@@ -114,6 +114,11 @@ after onboarding is complete; `GET /onboarding` returns the answers and the
 screen to resume at (`nextKey`). The keys and what each takes are in
 `src/onboarding/answers.ts`. A bad key or answer is `422 validation_failed`.
 
+`POST /onboarding/complete` turns the answers into settings, limits and topics
+(`src/onboarding/mapping.ts`) and returns the plan; calling it again re-applies
+the answers. Until every key is answered it is `422 onboarding_incomplete`.
+`GET /onboarding/plan` is `409 onboarding_incomplete` before completion.
+
 ## Test
 
 | Command          | What it runs                                   |

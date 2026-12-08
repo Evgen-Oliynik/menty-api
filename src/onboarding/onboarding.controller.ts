@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+} from '@nestjs/common';
 import {
   ApiBody,
   ApiNoContentResponse,
@@ -10,7 +18,11 @@ import {
   type AuthContext,
 } from '../auth/current-auth.decorator.js';
 import { ANSWER_KEYS } from './answers.js';
-import { OnboardingResponse, saveAnswerBody } from './onboarding.dto.js';
+import {
+  OnboardingResponse,
+  PlanResponse,
+  saveAnswerBody,
+} from './onboarding.dto.js';
 import { OnboardingService } from './onboarding.service.js';
 
 @Controller('onboarding')
@@ -35,5 +47,18 @@ export class OnboardingController {
     @Body() body: unknown,
   ): Promise<void> {
     return this.onboarding.saveAnswer(auth.userId, key, body);
+  }
+
+  @Post('complete')
+  @HttpCode(200)
+  @ApiOkResponse({ type: PlanResponse })
+  complete(@CurrentAuth() auth: AuthContext): Promise<PlanResponse> {
+    return this.onboarding.complete(auth.userId);
+  }
+
+  @Get('plan')
+  @ApiOkResponse({ type: PlanResponse })
+  plan(@CurrentAuth() auth: AuthContext): Promise<PlanResponse> {
+    return this.onboarding.plan(auth.userId);
   }
 }

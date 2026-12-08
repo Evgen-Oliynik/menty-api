@@ -1,31 +1,48 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { DB, type Db } from '../db/db.module.js';
-import { onboardingAnswers, topics, users } from '../db/schema/index.js';
-import { nextKey, type Answers } from './answers.js';
+import {
+  onboardingAnswers,
+  topics,
+  usageLimits,
+  users,
+  userSettings,
+  userTopics,
+} from '../db/schema/index.js';
+import { ANSWER_KEYS, nextKey, type Answers } from './answers.js';
 import { invalidAnswer } from './invalid-answer.js';
-import type { OnboardingResponse } from './onboarding.dto.js';
+import {
+  balanceStart,
+  DEFAULT_LIMITS,
+  deliveryTime,
+  drainCategories,
+  feedSeconds,
+  phoneTime,
+  pickedTopics,
+  preferredFormats,
+} from './mapping.js';
+import type { OnboardingResponse, PlanResponse } from './onboarding.dto.js';
 import { parseAnswer } from './parse-answer.js';
+
+type Reader = Pick<Db, 'select'>;
 
 @Injectable()
 export class OnboardingService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   async get(userId: string): Promise<OnboardingResponse> {
-    const [rows, [user]] = await Promise.all([
-      this.db
-        .select()
-        .from(onboardingAnswers)
-        .where(eq(onboardingAnswers.userId, userId)),
+    const [answers, [user]] = await Promise.all([
+      this.answers(this.db, userId),
       this.db
         .select({ completedAt: users.onboardingCompletedAt })
         .from(users)
         .where(eq(users.id, userId)),
     ]);
-    // Only `saveAnswer` writes these rows, after validating them.
-    const answers = Object.fromEntries(
-      rows.map((row) => [row.questionKey, row.answer]),
-    ) as Answers;
 
     return {
       answers,
@@ -49,6 +66,149 @@ export class OnboardingService {
       });
   }
 
+  /** Applies the answers to the user's settings. Safe to call again. */
+  complete(userId: string): Promise<PlanResponse> {
+    return this.db.transaction(async (tx) => {
+      // Locks the user, so two calls apply one after the other.
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update');
+
+      const answers = completeAnswers(await this.answers(tx, userId));
+
+      await tx
+        .update(userSettings)
+        .set({
+          drainCategories: drainCategories(answers.q1_drains),
+          phoneTimeEstimate: phoneTime(answers.q2_phone_hours).bucket,
+          feedDeliveryTime: deliveryTime(answers.q5_hardest),
+          preferredFormats: preferredFormats(answers.q6_format),
+        })
+        .where(eq(userSettings.userId, userId));
+
+      const dailySeconds = feedSeconds(answers.q6_minutes);
+      await tx
+        .insert(usageLimits)
+        .values({ userId, scope: 'feed', dailySeconds })
+        .onConflictDoUpdate({
+          target: [usageLimits.userId, usageLimits.scope],
+          set: { dailySeconds },
+        });
+      await tx
+        .insert(usageLimits)
+        .values(DEFAULT_LIMITS.map((limit) => ({ userId, ...limit })))
+        .onConflictDoNothing();
+
+      await tx
+        .delete(userTopics)
+        .where(
+          and(
+            eq(userTopics.userId, userId),
+            eq(userTopics.origin, 'onboarding'),
+          ),
+        );
+      const picked = await this.pickedTopics(tx, answers.q3_topics);
+      if (picked.length > 0) {
+        await tx
+          .insert(userTopics)
+          .values(
+            picked.map(({ id }) => ({
+              userId,
+              topicId: id,
+              origin: 'onboarding' as const,
+            })),
+          )
+          // A topic the user already has, such as a `manual` one, stays so.
+          .onConflictDoNothing();
+      }
+
+      await tx
+        .update(users)
+        .set({ onboardingCompletedAt: sql`now()` })
+        .where(and(eq(users.id, userId), isNull(users.onboardingCompletedAt)));
+
+      return this.buildPlan(tx, userId, answers);
+    });
+  }
+
+  async plan(userId: string): Promise<PlanResponse> {
+    const [user] = await this.db
+      .select({ completedAt: users.onboardingCompletedAt })
+      .from(users)
+      .where(eq(users.id, userId));
+    if (user.completedAt === null) {
+      throw new ConflictException({
+        code: 'onboarding_incomplete',
+        message: 'Onboarding is not complete',
+      });
+    }
+    // Completion needed every answer, and none is ever removed.
+    const answers = completeAnswers(await this.answers(this.db, userId));
+    return this.buildPlan(this.db, userId, answers);
+  }
+
+  /**
+   * The feed's length and time are read from the settings, which the user can
+   * change without the quiz; the rest is what was answered.
+   */
+  private async buildPlan(
+    db: Reader,
+    userId: string,
+    answers: Required<Answers>,
+  ): Promise<PlanResponse> {
+    const [settings] = await db
+      .select({ deliveryTime: userSettings.feedDeliveryTime })
+      .from(userSettings)
+      .where(eq(userSettings.userId, userId));
+    const [feed] = await db
+      .select({ dailySeconds: usageLimits.dailySeconds })
+      .from(usageLimits)
+      .where(
+        and(eq(usageLimits.userId, userId), eq(usageLimits.scope, 'feed')),
+      );
+    const picked = await this.pickedTopics(db, answers.q3_topics);
+
+    return {
+      hardest: answers.q5_hardest.time,
+      goal: answers.q4_goal.goal,
+      feedMinutes: feed.dailySeconds / 60,
+      // A `time` column reads back as `HH:MM:SS`.
+      deliveryTime: settings.deliveryTime.slice(0, 5),
+      topTopics: picked.slice(0, 2).map((topic) => topic.name),
+      drains: drainCategories(answers.q1_drains),
+      balanceStart: balanceStart(answers.q2_phone_hours),
+    };
+  }
+
+  /** A topic deactivated since it was picked is left out. */
+  private async pickedTopics(
+    db: Reader,
+    answer: Required<Answers>['q3_topics'],
+  ) {
+    if (!('topicIds' in answer)) return [];
+    const rows = await db
+      .select({ id: topics.id, name: topics.name, parentId: topics.parentId })
+      .from(topics)
+      .where(
+        and(inArray(topics.id, answer.topicIds), eq(topics.isActive, true)),
+      );
+    return pickedTopics(answer, rows);
+  }
+
+  private async answers(db: Reader, userId: string): Promise<Answers> {
+    const rows = await db
+      .select()
+      .from(onboardingAnswers)
+      .where(eq(onboardingAnswers.userId, userId));
+    // Only `saveAnswer` writes these rows, after validating them.
+    const answers = Object.fromEntries(
+      rows.map((row) => [row.questionKey, row.answer]),
+    ) as Answers;
+    return answers;
+  }
+
   private async assertActiveTopics(ids: string[]): Promise<void> {
     const active = await this.db
       .select({ id: topics.id })
@@ -60,4 +220,20 @@ export class OnboardingService {
       });
     }
   }
+}
+
+const missingKeys = (answers: Answers) =>
+  ANSWER_KEYS.filter((key) => answers[key] === undefined);
+
+const isComplete = (answers: Answers): answers is Required<Answers> =>
+  missingKeys(answers).length === 0;
+
+/** The answers, or `422 onboarding_incomplete` naming the missing keys. */
+function completeAnswers(answers: Answers): Required<Answers> {
+  if (isComplete(answers)) return answers;
+  throw new UnprocessableEntityException({
+    code: 'onboarding_incomplete',
+    message: 'Some quiz questions have no answer',
+    details: { missing: missingKeys(answers) },
+  });
 }

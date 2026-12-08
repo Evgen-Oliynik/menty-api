@@ -4,6 +4,7 @@ import {
   type ApiPropertyOptions,
 } from '@nestjs/swagger';
 import { z } from 'zod';
+import { scrollCategory } from '../db/schema/index.js';
 import {
   answerSchemas,
   NEXT_KEYS,
@@ -71,4 +72,37 @@ export class OnboardingResponse {
 
   @ApiProperty()
   completed!: boolean;
+}
+
+const HARDEST = answerSchemas.q5_hardest.shape.time.options;
+const GOALS = answerSchemas.q4_goal.shape.goal.options;
+
+export class PlanResponse {
+  @ApiProperty({ type: String, enum: HARDEST })
+  hardest!: (typeof HARDEST)[number];
+
+  @ApiProperty({ type: String, enum: GOALS })
+  goal!: (typeof GOALS)[number];
+
+  @ApiProperty({ example: 15, description: 'The daily length of the feed' })
+  feedMinutes!: number;
+
+  @ApiProperty({
+    example: '18:00',
+    description: "`HH:MM` in the user's time zone",
+  })
+  deliveryTime!: string;
+
+  @ApiProperty({
+    type: [String],
+    maxItems: 2,
+    description: 'Topic names in pick order, parents before subtopics',
+  })
+  topTopics!: string[];
+
+  @ApiProperty({ enum: scrollCategory.enumValues, isArray: true })
+  drains!: (typeof scrollCategory.enumValues)[number][];
+
+  @ApiProperty({ example: 65 })
+  balanceStart!: number;
 }
