@@ -6,6 +6,12 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   JWT_SECRET: z.string().min(32),
+  // Digits only: coercion would read an empty value as 0.
+  TRUST_PROXY_HOPS: z
+    .string()
+    .regex(/^\d+$/, 'must be a whole number, 0 or more')
+    .default('0')
+    .transform(Number),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,8 +1,9 @@
-import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { Module, type OnModuleInit } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { HttpAdapterHost } from '@nestjs/core';
 import { AuthModule } from './auth/auth.module.js';
 import { ErrorsModule } from './common/errors/errors.module.js';
-import { validateEnv } from './config/env.js';
+import { type Env, validateEnv } from './config/env.js';
 import { DbModule } from './db/db.module.js';
 import { HealthModule } from './health/health.module.js';
 
@@ -15,4 +16,17 @@ import { HealthModule } from './health/health.module.js';
     HealthModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements OnModuleInit {
+  constructor(
+    private readonly adapterHost: HttpAdapterHost,
+    private readonly config: ConfigService<Env, true>,
+  ) {}
+
+  // Here rather than in `main.ts`, so the app the tests build has it too.
+  onModuleInit(): void {
+    // A hop count, never `true`: that would believe any `X-Forwarded-For`.
+    this.adapterHost.httpAdapter
+      .getInstance<{ set(name: string, value: number): void }>()
+      .set('trust proxy', this.config.get('TRUST_PROXY_HOPS', { infer: true }));
+  }
+}

@@ -66,6 +66,11 @@ session of that user, so a client must never run two refreshes at once. All of
 `/auth/*` shares one limit of 10 requests per minute per IP, counted in the
 process's memory.
 
+Behind a reverse proxy, set `TRUST_PROXY_HOPS` to the exact number of proxies in
+front of the API (default `0`: clients connect directly), so the limit counts
+each client's own IP, read from `X-Forwarded-For`. Too low and clients share a
+proxy's budget; too high and a client can fake its IP to get a new one.
+
 ## Test
 
 | Command          | What it runs                                   |

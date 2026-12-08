@@ -21,7 +21,16 @@ const example = parseEnv(readFileSync('.env.example', 'utf8'));
 
 describe('validateEnv', () => {
   it('returns typed values', () => {
-    expect(validateEnv(valid)).toEqual({ ...valid, PORT: 3000 });
+    expect(validateEnv(valid)).toEqual({
+      ...valid,
+      PORT: 3000,
+      TRUST_PROXY_HOPS: 0,
+    });
+  });
+
+  it('reads TRUST_PROXY_HOPS as a number', () => {
+    const env = validateEnv({ ...valid, TRUST_PROXY_HOPS: '2' });
+    expect(env.TRUST_PROXY_HOPS).toBe(2);
   });
 
   it.each(Object.keys(valid))('names %s when it is missing', (name) => {
@@ -39,6 +48,10 @@ describe('validateEnv', () => {
     ['DATABASE_URL', 'localhost'],
     ['DATABASE_URL', 'mysql://localhost/db'],
     ['JWT_SECRET', 'x'.repeat(31)],
+    ['TRUST_PROXY_HOPS', ''],
+    ['TRUST_PROXY_HOPS', '-1'],
+    ['TRUST_PROXY_HOPS', '1.5'],
+    ['TRUST_PROXY_HOPS', 'true'],
   ])('names %s when it is %o', (name, value) => {
     expect(() => validateEnv({ ...valid, [name]: value })).toThrow(`${name}:`);
   });
