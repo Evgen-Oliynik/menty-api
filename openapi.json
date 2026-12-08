@@ -109,6 +109,40 @@
         ],
         "type": "object"
       },
+      "FeedTodayResponse": {
+        "properties": {
+          "deliversAt": {
+            "description": "The next time the clock reads `deliveryTime`",
+            "example": "2026-10-16T15:00:00.000Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "deliveryTime": {
+            "description": "`HH:MM` in the user's time zone",
+            "example": "18:00",
+            "type": "string"
+          },
+          "localDate": {
+            "description": "Today in the user's time zone",
+            "example": "2026-10-16",
+            "format": "date",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "waiting"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "localDate",
+          "deliveryTime",
+          "deliversAt"
+        ],
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -659,6 +693,37 @@
         },
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/feed/today": {
+      "get": {
+        "operationId": "FeedController_today",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedTodayResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Feed"
         ]
       }
     },

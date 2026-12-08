@@ -119,6 +119,12 @@ screen to resume at (`nextKey`). The keys and what each takes are in
 the answers. Until every key is answered it is `422 onboarding_incomplete`.
 `GET /onboarding/plan` is `409 onboarding_incomplete` before completion.
 
+## Feed
+
+Every feed endpoint is `403 onboarding_required` until onboarding is complete
+(`src/feed/onboarding-completed.guard.ts`). No feed is built yet:
+`GET /feed/today` answers `waiting`, with the time the next one is due.
+
 ## Test
 
 | Command          | What it runs                                   |
