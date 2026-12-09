@@ -8,6 +8,7 @@ import {
   ingestRuns,
   sourceFeeds,
   sources,
+  topics,
 } from '../db/schema/index.js';
 import { CONTENT_PROCESS_JOB } from '../jobs/job-names.js';
 import { JobQueue } from '../jobs/job-queue.js';
@@ -22,6 +23,13 @@ import {
 /** The connector of each `source_connector` value the app can fetch. */
 export const CONNECTORS = Symbol('CONNECTORS');
 export type ConnectorMap = Partial<Record<string, Connector>>;
+
+export interface FeedRunResult {
+  status: 'ok' | 'not_modified' | 'failed';
+  itemsSeen: number;
+  itemsNew: number;
+  error?: string;
+}
 
 type FeedRow = typeof sourceFeeds.$inferSelect;
 type SourceRow = typeof sources.$inferSelect;
@@ -39,8 +47,8 @@ export class IngestFeedService {
     @Inject(CONNECTORS) private readonly connectors: ConnectorMap,
   ) {}
 
-  /** Fetches one feed and stores its new items; a failed fetch is recorded, not thrown. */
-  async run(feedId: string): Promise<void> {
+  /** Fetches one feed and stores its new items; a failed fetch is recorded, not thrown. Null when the feed does not exist. */
+  async run(feedId: string): Promise<FeedRunResult | null> {
     const [row] = await this.db
       .select({ feed: sourceFeeds, source: sources })
       .from(sourceFeeds)
@@ -48,7 +56,7 @@ export class IngestFeedService {
       .where(eq(sourceFeeds.id, feedId));
     if (!row) {
       this.logger.warn(`Feed ${feedId} does not exist`);
-      return;
+      return null;
     }
     const { feed, source } = row;
     const [run] = await this.db
@@ -56,6 +64,7 @@ export class IngestFeedService {
       .values({ sourceFeedId: feed.id, startedAt: new Date() })
       .returning({ id: ingestRuns.id });
 
+    let summary: FeedRunResult;
     try {
       const connector = this.connectors[feed.connector];
       if (!connector) {
@@ -72,6 +81,11 @@ export class IngestFeedService {
         }
       }
       const finishedAt = new Date();
+      summary = {
+        status: result.status,
+        itemsSeen: result.items.length,
+        itemsNew,
+      };
       await this.db.transaction(async (tx) => {
         await tx
           .update(ingestRuns)
@@ -101,6 +115,7 @@ export class IngestFeedService {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(`Feed ${feed.id} failed: ${message}`);
       const finishedAt = new Date();
+      summary = { status: 'failed', itemsSeen: 0, itemsNew: 0, error: message };
       await this.db.transaction(async (tx) => {
         await tx
           .update(ingestRuns)
@@ -116,6 +131,13 @@ export class IngestFeedService {
           .where(eq(sourceFeeds.id, feed.id));
       });
     }
+    if (feed.topicId) {
+      await this.db
+        .update(topics)
+        .set({ lastIngestedAt: new Date() })
+        .where(eq(topics.id, feed.topicId));
+    }
+    return summary;
   }
 
   /** Stores the item unless it is a duplicate; true when it was inserted. */

@@ -8,7 +8,12 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { DB, type Db } from '../../src/db/db.module.js';
-import { sourceFeeds, sources, topics } from '../../src/db/schema/index.js';
+import {
+  ingestRuns,
+  sourceFeeds,
+  sources,
+  topics,
+} from '../../src/db/schema/index.js';
 import { parseSources } from '../../src/sources/seed/parse-sources.js';
 import { seedSources } from '../../src/sources/seed/seed-sources.js';
 import { defaultSeedsDir, SEEDS_DIR } from '../../src/topics/seeds-dir.js';
@@ -49,6 +54,7 @@ describe('sources seed', () => {
     app = moduleRef.createNestApplication();
     await app.init();
     db = app.get<Db>(DB);
+    await db.delete(ingestRuns);
     await db.delete(sourceFeeds);
     await db.delete(sources);
     await db

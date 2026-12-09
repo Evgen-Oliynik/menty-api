@@ -15,7 +15,9 @@ export class IngestFeedWorker implements OnModuleInit {
     await this.jobs.work<{ feedId: string }>(
       FETCH_FEED_JOB,
       { concurrency: 4 },
-      (data) => this.service.run(data.feedId),
+      async (data) => {
+        await this.service.run(data.feedId);
+      },
     );
   }
 }

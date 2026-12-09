@@ -1,0 +1,197 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { eq } from 'drizzle-orm';
+import { AppModule } from '../../src/app.module.js';
+import { DB, type Db } from '../../src/db/db.module.js';
+import { sourceFeeds, sources, topics } from '../../src/db/schema/index.js';
+import {
+  Connector,
+  type FetchResult,
+} from '../../src/ingest/connectors/connector.js';
+import { BackfillTopicService } from '../../src/ingest/backfill-topic.service.js';
+import { CONNECTORS } from '../../src/ingest/ingest-feed.service.js';
+import { IngestTickService } from '../../src/ingest/ingest-tick.service.js';
+import { JobQueue } from '../../src/jobs/job-queue.js';
+
+class FakeConnector extends Connector {
+  next: FetchResult | Error = { status: 'ok', items: [] };
+  fetch(): Promise<FetchResult> {
+    return this.next instanceof Error
+      ? Promise.reject(this.next)
+      : Promise.resolve(this.next);
+  }
+}
+
+describe('ingest schedule and topic backfill', () => {
+  let app: INestApplication;
+  let db: Db;
+  let tick: IngestTickService;
+  let backfill: BackfillTopicService;
+  const connector = new FakeConnector();
+  const sent: { name: string; data: Record<string, unknown> }[] = [];
+  let tag: string;
+  let sourceId: string;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(CONNECTORS)
+      .useValue({ rss: connector })
+      .overrideProvider(JobQueue)
+      .useValue({
+        send: (name: string, data: Record<string, unknown>) => {
+          sent.push({ name, data });
+          return Promise.resolve();
+        },
+        schedule: () => Promise.resolve(),
+        work: () => Promise.resolve(),
+      })
+      .compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+    db = app.get<Db>(DB);
+    tick = app.get(IngestTickService);
+    backfill = app.get(BackfillTopicService);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    sent.length = 0;
+    connector.next = { status: 'ok', items: [] };
+    tag = Math.random().toString(36).slice(2, 10);
+    [{ id: sourceId }] = await db
+      .insert(sources)
+      .values({ key: `s${tag}`.slice(0, 32), name: 'S' })
+      .returning({ id: sources.id });
+  });
+
+  const makeTopic = async (followers: number) => {
+    const [topic] = await db
+      .insert(topics)
+      .values({
+        slug: `t-${tag}-${Math.random().toString(36).slice(2, 6)}`,
+        name: 'T',
+        followersCount: followers,
+      })
+      .returning();
+    return topic.id;
+  };
+  let n = 0;
+  const makeFeed = async (
+    topicId: string | null,
+    extra: Partial<typeof sourceFeeds.$inferInsert> = {},
+  ) => {
+    n += 1;
+    const [feed] = await db
+      .insert(sourceFeeds)
+      .values({
+        sourceId,
+        connector: 'rss',
+        locator: `https://f.example/${tag}/${n}`,
+        topicId,
+        ...extra,
+      })
+      .returning();
+    return feed.id;
+  };
+  const fetched = () =>
+    sent
+      .filter((s) => s.name === 'ingest.fetch-feed')
+      .map((s) => s.data.feedId);
+  const topicRow = async (id: string) =>
+    (await db.select().from(topics).where(eq(topics.id, id)))[0];
+
+  describe('ingest.tick', () => {
+    it('enqueues due feeds, skipping unfollowed topics and recent fetches', async () => {
+      const followed = await makeTopic(1);
+      const unfollowed = await makeTopic(0);
+      const dueBound = await makeFeed(followed);
+      const dueFree = await makeFeed(null);
+      const idle = await makeFeed(unfollowed);
+      const recent = await makeFeed(followed, { lastFetchedAt: new Date() });
+      const inactive = await makeFeed(followed, { isActive: false });
+      const backedOff = await makeFeed(followed, {
+        lastFetchedAt: new Date(Date.now() - 90 * 60_000),
+        consecutiveFailures: 2,
+      });
+
+      await tick.tick();
+
+      const ids = fetched();
+      expect(ids).toEqual(expect.arrayContaining([dueBound, dueFree]));
+      expect(ids).not.toContain(idle);
+      expect(ids).not.toContain(recent);
+      expect(ids).not.toContain(inactive);
+      expect(ids).not.toContain(backedOff);
+    });
+
+    it('retries a failed topic that has followers', async () => {
+      const topicId = await makeTopic(2);
+      const unfollowed = await makeTopic(0);
+      await db
+        .update(topics)
+        .set({ ingestStatus: 'failed' })
+        .where(eq(topics.id, topicId));
+      await db
+        .update(topics)
+        .set({ ingestStatus: 'failed' })
+        .where(eq(topics.id, unfollowed));
+
+      await tick.tick();
+
+      const retried = sent
+        .filter((s) => s.name === 'ingest.backfill-topic')
+        .map((s) => s.data.topicId);
+      expect(retried).toContain(topicId);
+      expect(retried).not.toContain(unfollowed);
+      expect((await topicRow(topicId)).ingestStatus).toBe('backfilling');
+    });
+  });
+
+  describe('ingest.backfill-topic', () => {
+    it('marks the topic ready and announces it', async () => {
+      const topicId = await makeTopic(1);
+      await makeFeed(topicId);
+      await backfill.run(topicId);
+
+      const row = await topicRow(topicId);
+      expect(row.ingestStatus).toBe('ready');
+      expect(row.backfilledAt).not.toBeNull();
+      expect(row.lastIngestedAt).not.toBeNull();
+      expect(sent).toContainEqual({
+        name: 'feed.topic-ready',
+        data: { topicId },
+      });
+    });
+
+    it('is ready at once for a topic with no feeds', async () => {
+      const topicId = await makeTopic(1);
+      await backfill.run(topicId);
+      expect((await topicRow(topicId)).ingestStatus).toBe('ready');
+      expect(sent.map((s) => s.name)).toContain('feed.topic-ready');
+    });
+
+    it('fails when every feed failed, without announcing', async () => {
+      const topicId = await makeTopic(1);
+      await makeFeed(topicId);
+      await makeFeed(topicId);
+      connector.next = new Error('boom');
+      await backfill.run(topicId);
+
+      const row = await topicRow(topicId);
+      expect(row.ingestStatus).toBe('failed');
+      expect(row.backfilledAt).toBeNull();
+      expect(sent.map((s) => s.name)).not.toContain('feed.topic-ready');
+    });
+
+    it('is ready when at least one feed worked', async () => {
+      const topicId = await makeTopic(1);
+      await makeFeed(topicId);
+      await makeFeed(topicId, { isActive: false });
+      await backfill.run(topicId);
+      expect((await topicRow(topicId)).ingestStatus).toBe('ready');
+    });
+  });
+});

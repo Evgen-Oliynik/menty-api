@@ -5,6 +5,10 @@ import { DB, type Db } from '../db/db.module.js';
 import { DbApiQuota } from './connectors/api-quota.js';
 import { RssConnector } from './connectors/rss.connector.js';
 import { YoutubeConnector } from './connectors/youtube.connector.js';
+import { BackfillTopicService } from './backfill-topic.service.js';
+import { BackfillTopicWorker } from './backfill-topic.worker.js';
+import { IngestTickService } from './ingest-tick.service.js';
+import { IngestTickWorker } from './ingest-tick.worker.js';
 import { CONNECTORS, IngestFeedService } from './ingest-feed.service.js';
 import { IngestFeedWorker } from './ingest-feed.worker.js';
 
@@ -26,6 +30,10 @@ import { IngestFeedWorker } from './ingest-feed.worker.js';
     },
     IngestFeedService,
     IngestFeedWorker,
+    BackfillTopicService,
+    BackfillTopicWorker,
+    IngestTickService,
+    IngestTickWorker,
   ],
   exports: [IngestFeedService],
 })
