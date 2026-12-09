@@ -83,6 +83,22 @@ describe('EmbeddingService (fake provider)', () => {
       expect(await service.fitToTokens('one  two\nthree', 2)).toBe('one  two');
     });
 
+    it('cuts a single over-long first word on a character boundary', async () => {
+      // Subword-like counter: one token per 4 characters.
+      const subword = fake();
+      vi.spyOn(subword, 'countTokens').mockImplementation((text: string) =>
+        Promise.resolve(Math.ceil(text.length / 4)),
+      );
+      const url = `https://example.com/${'x'.repeat(5000)} and more`;
+      const result = await subword.fitToTokens(url, 10);
+      expect(result.length).toBeGreaterThan(0);
+      expect(url.startsWith(result)).toBe(true);
+      expect(result).not.toContain(' ');
+      expect(await subword.countTokens(result)).toBeLessThanOrEqual(10);
+      // The fake embedder counts words, so it accepts the result.
+      await expect(service.embedPassages([result])).resolves.toHaveLength(1);
+    });
+
     it('by default leaves room for the prefix, so the result embeds', async () => {
       const long = Array.from({ length: 700 }, (_, i) => `w${i}`).join(' ');
       const fitted = await service.fitToTokens(long);

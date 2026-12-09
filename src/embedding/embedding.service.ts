@@ -86,7 +86,23 @@ export class EmbeddingService {
       if ((await this.countTokens(candidate)) <= max) lo = mid;
       else hi = mid - 1;
     }
-    return parts.slice(0, Math.max(lo, 1) * 2 - 1).join('');
+    const kept = parts.slice(0, Math.max(lo, 1) * 2 - 1).join('');
+    if (lo > 0 || (await this.countTokens(kept)) <= max) return kept;
+    return this.cutCharacters(kept, max);
+  }
+
+  /** The longest prefix of one over-long word that fits, cut on a character boundary. */
+  private async cutCharacters(word: string, max: number): Promise<string> {
+    const chars = Array.from(word); // code points, so no surrogate pair is split
+    let lo = 0;
+    let hi = chars.length - 1;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if ((await this.countTokens(chars.slice(0, mid).join(''))) <= max) {
+        lo = mid;
+      } else hi = mid - 1;
+    }
+    return chars.slice(0, lo).join('');
   }
 
   private async embed(texts: string[], prefix: string): Promise<number[][]> {
