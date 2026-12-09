@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { ErrorsModule } from './common/errors/errors.module.js';
 import { type Env, validateEnv } from './config/env.js';
 import { DbModule } from './db/db.module.js';
+import { EmbeddingModule } from './embedding/embedding.module.js';
 import { FeedModule } from './feed/feed.module.js';
 import { HealthModule } from './health/health.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
@@ -19,6 +20,7 @@ import { TopicsModule } from './topics/topics.module.js';
     ErrorsModule,
     DbModule,
     JobsModule,
+    EmbeddingModule,
     AuthModule,
     HealthModule,
     MeModule,

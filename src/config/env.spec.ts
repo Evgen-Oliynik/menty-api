@@ -8,6 +8,7 @@ const valid = {
   DATABASE_URL: 'postgres://user:pass@localhost:5432/db',
   JWT_SECRET: 'x'.repeat(32),
   JOBS_ENABLED: 'true',
+  EMBEDDING_PROVIDER: 'fake',
 };
 // In `.env.example` for the tests and docker compose; the app reads none.
 const toolingOnly = [

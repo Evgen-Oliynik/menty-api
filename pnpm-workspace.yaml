@@ -5,3 +5,7 @@ allowBuilds:
   esbuild: false
   # Install-time telemetry, pulled in by swagger-ui-dist.
   '@scarf/scarf': false
+  # Only fetches the CUDA/TensorRT add-ons; the CPU binary ships in the package.
+  onnxruntime-node: false
+  # Optional codegen step; the runtime does not need it.
+  protobufjs: false

@@ -30,6 +30,7 @@
     "seed:topics": "nest build && node dist/topics/seed/seed.cli.js"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.3",

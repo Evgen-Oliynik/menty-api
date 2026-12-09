@@ -13,6 +13,7 @@ export async function exportOpenApi(): Promise<string> {
   process.env.DATABASE_URL ??= 'postgres://unused@127.0.0.1:1/unused';
   process.env.JWT_SECRET ??= 'unused'.repeat(6);
   process.env.JOBS_ENABLED ??= 'false';
+  process.env.EMBEDDING_PROVIDER ??= 'fake';
   const { AppModule } = await import('../app.module.js');
 
   // Preview mode reads the modules' metadata and instantiates no provider.

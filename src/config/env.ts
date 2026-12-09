@@ -14,6 +14,8 @@ export const envSchema = z.object({
     .transform(Number),
   // `false`: the app still enqueues jobs but does not process them.
   JOBS_ENABLED: z.enum(['true', 'false']).transform((v) => v === 'true'),
+  // `local`: transformers.js runs the model; `fake`: hash vectors, no model.
+  EMBEDDING_PROVIDER: z.enum(['local', 'fake']),
 });
 
 export type Env = z.infer<typeof envSchema>;
