@@ -330,6 +330,61 @@ describe('onboarding completion', () => {
     expect(await jobs()).toHaveLength(2);
   });
 
+  it('keeps followers_count exact when two users follow at once', async () => {
+    const other = (
+      await request(app.getHttpServer())
+        .post('/auth/anonymous')
+        .send({
+          platform: 'ios',
+          appVersion: '1.0.0',
+          osVersion: '19.2',
+          timezone: 'Europe/Kyiv',
+          locale: 'en-US',
+        })
+        .expect(201)
+    ).body as AuthResponse;
+    const answers = {
+      q1_drains: { notSure: true },
+      q2_phone_hours: { hours: 5 },
+      q3_topics: { topicIds: [nature] },
+      q4_goal: { goal: 'focus' },
+      q5_hardest: { time: 'late_night' },
+      q6_minutes: { minutes: 30 },
+      q6_format: { format: 'listen' },
+    };
+    const as = (who: AuthResponse) => ({
+      save: (key: string, answer: object) =>
+        request(app.getHttpServer())
+          .put(`/onboarding/answers/${key}`)
+          .auth(who.accessToken, { type: 'bearer' })
+          .send({ answer })
+          .expect(204),
+      complete: () =>
+        request(app.getHttpServer())
+          .post('/onboarding/complete')
+          .auth(who.accessToken, { type: 'bearer' })
+          .expect(200),
+    });
+    const users2 = [as(session), as(other)];
+    for (const u of users2) {
+      for (const [key, answer] of Object.entries(answers)) {
+        await u.save(key, answer);
+      }
+    }
+    const followers = async () =>
+      (await db.select().from(topics).where(eq(topics.id, nature)))[0]
+        .followersCount;
+
+    await Promise.all(users2.map((u) => u.complete()));
+    expect(await followers()).toBe(2);
+
+    await users2[0].save('q3_topics', { topicIds: [music] });
+    await users2[0].complete();
+    expect(await followers()).toBe(1);
+
+    await db.delete(userTopics).where(eq(userTopics.userId, other.user.id));
+  });
+
   it('takes two calls at once', async () => {
     await answerAll();
 

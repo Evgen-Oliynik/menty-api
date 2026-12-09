@@ -130,15 +130,11 @@ export class OnboardingService {
           .onConflictDoNothing();
       }
       const after = await this.followedIds(tx, userId);
-      const changed = [
-        ...after.filter((id) => !before.includes(id)),
-        ...before.filter((id) => !after.includes(id)),
-      ];
-      await this.recount(tx, changed);
-      await this.startBackfills(
-        tx,
-        after.filter((id) => !before.includes(id)),
-      );
+      const added = after.filter((id) => !before.includes(id));
+      const removed = before.filter((id) => !after.includes(id));
+      await this.adjustFollowers(tx, added, 1);
+      await this.adjustFollowers(tx, removed, -1);
+      await this.startBackfills(tx, added);
 
       await tx
         .update(users)
@@ -157,13 +153,20 @@ export class OnboardingService {
     return rows.map((row) => row.id);
   }
 
-  /** Sets `followers_count` to the number of `user_topics` rows. */
-  private async recount(tx: JobTx, ids: string[]): Promise<void> {
+  /** Moves `followers_count` by one step, so concurrent users never overwrite each other. */
+  private async adjustFollowers(
+    tx: JobTx,
+    ids: string[],
+    delta: 1 | -1,
+  ): Promise<void> {
     if (ids.length === 0) return;
     await tx
       .update(topics)
       .set({
-        followersCount: sql`(select count(*)::int from ${userTopics} where ${userTopics.topicId} = ${topics.id})`,
+        followersCount:
+          delta === 1
+            ? sql`${topics.followersCount} + 1`
+            : sql`greatest(${topics.followersCount} - 1, 0)`,
       })
       .where(inArray(topics.id, ids));
   }
