@@ -28,6 +28,7 @@ describe('validateEnv', () => {
       PORT: 3000,
       TRUST_PROXY_HOPS: 0,
       JOBS_ENABLED: true,
+      YOUTUBE_DAILY_UNITS: 9000,
     });
   });
 
@@ -57,6 +58,8 @@ describe('validateEnv', () => {
     ['TRUST_PROXY_HOPS', 'true'],
     ['JOBS_ENABLED', 'yes'],
     ['JOBS_ENABLED', ''],
+    ['YOUTUBE_DAILY_UNITS', ''],
+    ['YOUTUBE_DAILY_UNITS', '-5'],
   ])('names %s when it is %o', (name, value) => {
     expect(() => validateEnv({ ...valid, [name]: value })).toThrow(`${name}:`);
   });

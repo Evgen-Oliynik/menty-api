@@ -1,0 +1,8 @@
+{
+  "kind": "youtube#searchListResponse",
+  "items": [
+    { "id": { "kind": "youtube#video", "videoId": "vid-long" } },
+    { "id": { "kind": "youtube#video", "videoId": "vid-short" } },
+    { "id": { "kind": "youtube#channel", "channelId": "UCignored" } }
+  ]
+}

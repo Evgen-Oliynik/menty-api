@@ -1,0 +1,29 @@
+{
+  "kind": "youtube#playlistItemListResponse",
+  "items": [
+    {
+      "contentDetails": {
+        "videoId": "vid-long",
+        "videoPublishedAt": "2026-12-01T10:00:00Z"
+      }
+    },
+    {
+      "contentDetails": {
+        "videoId": "vid-short",
+        "videoPublishedAt": "2026-12-02T10:00:00Z"
+      }
+    },
+    {
+      "contentDetails": {
+        "videoId": "vid-live",
+        "videoPublishedAt": "2026-12-03T10:00:00Z"
+      }
+    },
+    {
+      "contentDetails": {
+        "videoId": "vid-upcoming",
+        "videoPublishedAt": "2026-12-04T10:00:00Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "kind": "youtube#videoListResponse",
+  "items": [
+    {
+      "id": "vid-long",
+      "snippet": {
+        "publishedAt": "2026-12-01T10:00:00Z",
+        "channelId": "UCabc123",
+        "channelTitle": "Science Hour",
+        "title": "How tides work",
+        "description": "A walk through the tides.",
+        "thumbnails": {
+          "default": { "url": "https://i.ytimg.com/vi/vid-long/default.jpg" },
+          "high": { "url": "https://i.ytimg.com/vi/vid-long/hqdefault.jpg" }
+        },
+        "tags": ["tides", "ocean"],
+        "liveBroadcastContent": "none",
+        "defaultAudioLanguage": "en"
+      },
+      "contentDetails": { "duration": "PT1H2M3S" }
+    },
+    {
+      "id": "vid-short",
+      "snippet": {
+        "publishedAt": "2026-12-02T10:00:00Z",
+        "channelId": "UCabc123",
+        "channelTitle": "Science Hour",
+        "title": "A short",
+        "description": "",
+        "liveBroadcastContent": "none"
+      },
+      "contentDetails": { "duration": "PT59S" }
+    },
+    {
+      "id": "vid-live",
+      "snippet": {
+        "publishedAt": "2026-12-03T10:00:00Z",
+        "channelId": "UCabc123",
+        "channelTitle": "Science Hour",
+        "title": "Live now",
+        "description": "",
+        "liveBroadcastContent": "live"
+      },
+      "contentDetails": { "duration": "P0D" }
+    },
+    {
+      "id": "vid-upcoming",
+      "snippet": {
+        "publishedAt": "2026-12-04T10:00:00Z",
+        "channelId": "UCabc123",
+        "channelTitle": "Science Hour",
+        "title": "Premiere soon",
+        "description": "",
+        "liveBroadcastContent": "upcoming"
+      },
+      "contentDetails": { "duration": "P0D" }
+    },
+    {
+      "id": "vid-exact",
+      "snippet": {
+        "publishedAt": "2026-12-05T10:00:00Z",
+        "channelId": "UCabc123",
+        "channelTitle": "Science Hour",
+        "title": "One minute",
+        "description": "",
+        "liveBroadcastContent": "none"
+      },
+      "contentDetails": { "duration": "PT1M" }
+    }
+  ]
+}

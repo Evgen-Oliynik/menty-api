@@ -1,10 +1,12 @@
 /** The ERD's sources group: who we gather from and through which feeds. */
 import {
   boolean,
+  date,
   index,
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   uniqueIndex,
@@ -69,4 +71,15 @@ export const sourceFeeds = pgTable(
     index().on(table.sourceId),
     index().on(table.topicId),
   ],
+);
+
+/** Units spent per provider per quota day (`America/Los_Angeles`). */
+export const apiQuotaUsage = pgTable(
+  'api_quota_usage',
+  {
+    provider: varchar('provider', { length: 32 }).notNull(),
+    quotaDate: date('quota_date', { mode: 'string' }).notNull(),
+    units: integer('units').notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.provider, table.quotaDate] })],
 );

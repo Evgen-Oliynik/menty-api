@@ -16,6 +16,14 @@ export const envSchema = z.object({
   JOBS_ENABLED: z.enum(['true', 'false']).transform((v) => v === 'true'),
   // `local`: transformers.js runs the model; `fake`: hash vectors, no model.
   EMBEDDING_PROVIDER: z.enum(['local', 'fake']),
+  // Without a key the YouTube connector makes no request (see .env.example).
+  YOUTUBE_API_KEY: z.string().optional(),
+  // Digits only; below YouTube's 10,000 free units a day, for headroom.
+  YOUTUBE_DAILY_UNITS: z
+    .string()
+    .regex(/^\d+$/, 'must be a whole number, 0 or more')
+    .default('9000')
+    .transform(Number),
 });
 
 export type Env = z.infer<typeof envSchema>;
