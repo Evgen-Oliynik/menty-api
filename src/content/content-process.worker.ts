@@ -14,9 +14,14 @@ export class ContentProcessWorker implements OnModuleInit {
   async onModuleInit(): Promise<void> {
     await this.jobs.work<{ contentItemId: string }>(
       CONTENT_PROCESS_JOB,
-      { concurrency: 4 },
-      async (data) => {
-        await this.service.process(data.contentItemId);
+      { concurrency: 2 },
+      async (data, { lastAttempt }) => {
+        try {
+          await this.service.process(data.contentItemId);
+        } catch (error) {
+          if (!lastAttempt) throw error;
+          await this.service.reject(data.contentItemId, error);
+        }
       },
     );
   }

@@ -29,6 +29,7 @@ describe('validateEnv', () => {
       TRUST_PROXY_HOPS: 0,
       JOBS_ENABLED: true,
       YOUTUBE_DAILY_UNITS: 9000,
+      TOPIC_LINK_THRESHOLD: 0.82,
     });
   });
 

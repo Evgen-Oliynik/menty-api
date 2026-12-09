@@ -6,10 +6,12 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { sql } from 'drizzle-orm';
-import { PgBoss, type ConnectionOptions } from 'pg-boss';
+import { PgBoss, type ConnectionOptions, type JobWithMetadata } from 'pg-boss';
 import type { Env } from '../config/env.js';
+import { CONTENT_PROCESS_JOB } from './job-names.js';
 import {
   JobQueue,
+  type JobAttempt,
   type JobTx,
   type SendOptions,
   type WorkOptions,
@@ -34,6 +36,14 @@ function inTransaction(tx: JobTx): NonNullable<ConnectionOptions['db']> {
     },
   };
 }
+
+/** Queues whose failed jobs are retried: 3 times, 30 s, 60 s, 120 s apart. */
+const QUEUE_RETRY: Record<
+  string,
+  { retryLimit: number; retryDelay: number; retryBackoff: boolean }
+> = {
+  [CONTENT_PROCESS_JOB]: { retryLimit: 3, retryDelay: 30, retryBackoff: true },
+};
 
 @Injectable()
 export class PgBossJobQueue
@@ -96,22 +106,27 @@ export class PgBossJobQueue
   async work<T extends object>(
     name: string,
     { concurrency }: WorkOptions,
-    handler: (data: T) => Promise<void>,
+    handler: (data: T, attempt: JobAttempt) => Promise<void>,
   ): Promise<void> {
     if (!this.enabled) return;
     await this.ensureQueue(name);
-    await this.boss.work<T>(
+    await this.boss.work(
       name,
-      { localConcurrency: concurrency },
-      async ([job]) => {
-        await handler(job.data);
+      { localConcurrency: concurrency, includeMetadata: true as const },
+      async ([job]: JobWithMetadata<T>[]) => {
+        await handler(job.data, {
+          lastAttempt: job.retryCount >= job.retryLimit,
+        });
       },
     );
   }
 
   private async ensureQueue(name: string): Promise<void> {
     if (this.queues.has(name)) return;
-    await this.boss.createQueue(name);
+    const retry = QUEUE_RETRY[name];
+    await this.boss.createQueue(name, retry);
+    // A queue made before the retry settings existed keeps the old ones otherwise.
+    if (retry) await this.boss.updateQueue(name, retry);
     this.queues.add(name);
   }
 }

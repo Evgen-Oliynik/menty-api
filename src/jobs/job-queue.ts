@@ -16,6 +16,11 @@ export interface WorkOptions {
   concurrency: number;
 }
 
+export interface JobAttempt {
+  /** True when the queue will not retry the job if this run throws. */
+  lastAttempt: boolean;
+}
+
 /** The app's queue. Only `src/jobs/` knows what sits behind it. */
 export abstract class JobQueue {
   abstract send(
@@ -29,6 +34,6 @@ export abstract class JobQueue {
   abstract work<T extends object>(
     name: string,
     options: WorkOptions,
-    handler: (data: T) => Promise<void>,
+    handler: (data: T, attempt: JobAttempt) => Promise<void>,
   ): Promise<void>;
 }

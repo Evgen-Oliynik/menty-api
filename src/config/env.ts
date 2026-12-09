@@ -24,6 +24,8 @@ export const envSchema = z.object({
     .regex(/^\d+$/, 'must be a whole number, 0 or more')
     .default('9000')
     .transform(Number),
+  // Cosine similarity from which an item is linked to a topic by embedding.
+  TOPIC_LINK_THRESHOLD: z.coerce.number().min(0).max(1).default(0.82),
 });
 
 export type Env = z.infer<typeof envSchema>;
