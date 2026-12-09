@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>The Show</title>
+    <link>https://show.example.net/</link>
+    <language>en</language>
+    <itunes:image href="https://show.example.net/cover.jpg"/>
+    <item>
+      <title>Episode 1</title>
+      <link>https://show.example.net/ep1</link>
+      <guid>ep-1</guid>
+      <itunes:author>Host Person</itunes:author>
+      <itunes:duration>01:02:03</itunes:duration>
+      <itunes:image href="https://show.example.net/ep1.jpg"/>
+      <enclosure url="https://cdn.example.net/ep1.mp3" length="123" type="audio/mpeg"/>
+      <description>First episode.</description>
+    </item>
+    <item>
+      <title>Episode 2</title>
+      <guid>ep-2</guid>
+      <itunes:duration>45:30</itunes:duration>
+      <enclosure url="https://cdn.example.net/ep2.m4a" length="123" type="audio/mp4"/>
+    </item>
+    <item>
+      <title>Episode 3</title>
+      <guid>ep-3</guid>
+      <link>https://show.example.net/ep3</link>
+      <itunes:duration>1800</itunes:duration>
+      <enclosure url="https://cdn.example.net/ep3.ogg" length="123" type="audio/ogg"/>
+    </item>
+    <item>
+      <title>Show notes PDF</title>
+      <guid>ep-4</guid>
+      <link>https://show.example.net/notes</link>
+      <enclosure url="https://cdn.example.net/notes.pdf" length="1" type="application/pdf"/>
+    </item>
+  </channel>
+</rss>

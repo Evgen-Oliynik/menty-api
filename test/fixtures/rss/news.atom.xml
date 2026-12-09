@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="de">
+  <title>Atom News</title>
+  <logo>https://news.example.org/logo.png</logo>
+  <updated>2026-12-05T10:00:00Z</updated>
+  <entry>
+    <title type="html">Klima &amp;amp; Wandel</title>
+    <id>tag:news.example.org,2026:1</id>
+    <link rel="alternate" href="https://news.example.org/klima"/>
+    <link rel="self" href="https://news.example.org/klima.atom"/>
+    <published>2026-12-04T08:00:00Z</published>
+    <updated>2026-12-05T08:00:00Z</updated>
+    <author><name>Greta Autor</name><uri>https://news.example.org/people/greta</uri></author>
+    <category term="climate"/>
+    <summary type="html">&lt;p&gt;Ein &lt;em&gt;kurzer&lt;/em&gt; Text.&lt;/p&gt;</summary>
+  </entry>
+</feed>

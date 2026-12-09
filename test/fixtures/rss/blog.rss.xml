@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Example Blog</title>
+    <link>https://blog.example.com/</link>
+    <language>en-us</language>
+    <image><url>https://blog.example.com/logo.png</url><title>Example Blog</title></image>
+    <item>
+      <title>Why sleep &amp; focus matter</title>
+      <link>https://blog.example.com/sleep</link>
+      <guid isPermaLink="false">post-1</guid>
+      <pubDate>Mon, 07 Dec 2026 09:30:00 GMT</pubDate>
+      <dc:creator>Ada Writer</dc:creator>
+      <category>Health</category>
+      <category>Focus</category>
+      <description><![CDATA[<p>Sleep is <strong>important</strong> &amp; underrated.</p><script>alert(1)</script>]]></description>
+      <media:thumbnail url="https://blog.example.com/img/sleep-thumb.jpg"/>
+      <media:content url="https://blog.example.com/img/sleep-big.jpg" medium="image"/>
+    </item>
+    <item>
+      <title>Second post</title>
+      <link>/second</link>
+      <description>Plain text only.</description>
+      <media:content url="https://blog.example.com/img/second.jpg" type="image/jpeg"/>
+    </item>
+    <item>
+      <title>Third post</title>
+      <link>https://blog.example.com/third</link>
+      <guid>post-3</guid>
+      <description>No images here.</description>
+    </item>
+  </channel>
+</rss>
