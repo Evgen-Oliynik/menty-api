@@ -64,6 +64,13 @@
       "when": 1796828951033,
       "tag": "0008_ingest_content",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796829200626,
+      "tag": "0009_content_bodies",
+      "breakpoints": true
     }
   ]
 }

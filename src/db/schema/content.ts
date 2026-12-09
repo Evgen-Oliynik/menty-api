@@ -127,3 +127,18 @@ export const contentItemTopics = pgTable(
     index().on(table.topicId, table.score),
   ],
 );
+
+/** Large bodies live apart so `content_items` stays small. */
+export const contentBodies = pgTable('content_bodies', {
+  contentItemId: uuid('content_item_id')
+    .primaryKey()
+    .references(() => contentItems.id),
+  /** Sanitised HTML for the Reader. */
+  html: text('html'),
+  /** Plain text for chunks and RAG. */
+  text: text('text').notNull(),
+  wordCount: integer('word_count'),
+  /** `readability@x.y`, `transcript`, `show_notes`. */
+  extractor: varchar('extractor', { length: 32 }),
+  extractedAt: timestamptz('extracted_at').notNull().defaultNow(),
+});
