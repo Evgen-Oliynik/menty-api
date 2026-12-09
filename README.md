@@ -182,6 +182,13 @@ Every feed endpoint is `403 onboarding_required` until onboarding is complete
   so a fresh `node_modules` downloads them again.
 - `fake`: deterministic hash vectors, never loads the model. Tests use it.
 
+`pnpm embed:smoke` loads the real model (`EMBEDDING_PROVIDER=local`, no HTTP
+server) and exits non-zero unless a query and a passage embed to 384-length
+unit vectors, `countTokens('hello world')` is a positive integer and
+`modelName` is `multilingual-e5-small@q8`. It needs network on the first run
+(about 120 MB download) and is not part of `test` or `test:int`. Run it after
+upgrading `@huggingface/transformers` or changing the local provider.
+
 Store `service.modelName` (`multilingual-e5-small@q8` or `fake`) in
 `embedding_model` beside every vector.
 

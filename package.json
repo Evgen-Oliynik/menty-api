@@ -27,6 +27,7 @@
     "test:int": "vitest run --config vitest.int.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "embed:smoke": "nest build && node dist/embedding/embed-smoke.cli.js",
     "seed:topics": "nest build && node dist/topics/seed/seed.cli.js",
     "seed:sources": "nest build && node dist/sources/seed/seed.cli.js"
   },
