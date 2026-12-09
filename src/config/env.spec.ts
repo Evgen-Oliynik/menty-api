@@ -7,6 +7,7 @@ const valid = {
   PORT: '3000',
   DATABASE_URL: 'postgres://user:pass@localhost:5432/db',
   JWT_SECRET: 'x'.repeat(32),
+  JOBS_ENABLED: 'true',
 };
 // In `.env.example` for the tests and docker compose; the app reads none.
 const toolingOnly = [
@@ -25,6 +26,7 @@ describe('validateEnv', () => {
       ...valid,
       PORT: 3000,
       TRUST_PROXY_HOPS: 0,
+      JOBS_ENABLED: true,
     });
   });
 
@@ -52,6 +54,8 @@ describe('validateEnv', () => {
     ['TRUST_PROXY_HOPS', '-1'],
     ['TRUST_PROXY_HOPS', '1.5'],
     ['TRUST_PROXY_HOPS', 'true'],
+    ['JOBS_ENABLED', 'yes'],
+    ['JOBS_ENABLED', ''],
   ])('names %s when it is %o', (name, value) => {
     expect(() => validateEnv({ ...valid, [name]: value })).toThrow(`${name}:`);
   });

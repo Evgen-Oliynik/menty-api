@@ -7,6 +7,7 @@ import { type Env, validateEnv } from './config/env.js';
 import { DbModule } from './db/db.module.js';
 import { FeedModule } from './feed/feed.module.js';
 import { HealthModule } from './health/health.module.js';
+import { JobsModule } from './jobs/jobs.module.js';
 import { MeModule } from './me/me.module.js';
 import { OnboardingModule } from './onboarding/onboarding.module.js';
 import { SettingsModule } from './settings/settings.module.js';
@@ -17,6 +18,7 @@ import { TopicsModule } from './topics/topics.module.js';
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     ErrorsModule,
     DbModule,
+    JobsModule,
     AuthModule,
     HealthModule,
     MeModule,

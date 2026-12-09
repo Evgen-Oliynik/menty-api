@@ -12,6 +12,8 @@ export const envSchema = z.object({
     .regex(/^\d+$/, 'must be a whole number, 0 or more')
     .default('0')
     .transform(Number),
+  // `false`: the app still enqueues jobs but does not process them.
+  JOBS_ENABLED: z.enum(['true', 'false']).transform((v) => v === 'true'),
 });
 
 export type Env = z.infer<typeof envSchema>;
