@@ -1,5 +1,6 @@
 /** The ERD's sources group: who we gather from and through which feeds. */
 import {
+  bigint,
   boolean,
   date,
   index,
@@ -82,4 +83,24 @@ export const apiQuotaUsage = pgTable(
     units: integer('units').notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.provider, table.quotaDate] })],
+);
+
+/** One fetch of one feed: what it found and how it ended. */
+export const ingestRuns = pgTable(
+  'ingest_runs',
+  {
+    id: bigint('id', { mode: 'number' })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    sourceFeedId: uuid('source_feed_id')
+      .notNull()
+      .references(() => sourceFeeds.id),
+    startedAt: timestamptz('started_at').notNull(),
+    finishedAt: timestamptz('finished_at'),
+    status: fetchStatus('status'),
+    itemsSeen: integer('items_seen').notNull().default(0),
+    itemsNew: integer('items_new').notNull().default(0),
+    error: text('error'),
+  },
+  (table) => [index().on(table.sourceFeedId, table.startedAt)],
 );

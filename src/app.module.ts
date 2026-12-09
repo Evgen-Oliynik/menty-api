@@ -7,6 +7,7 @@ import { type Env, validateEnv } from './config/env.js';
 import { DbModule } from './db/db.module.js';
 import { EmbeddingModule } from './embedding/embedding.module.js';
 import { FeedModule } from './feed/feed.module.js';
+import { IngestModule } from './ingest/ingest.module.js';
 import { HealthModule } from './health/health.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { MeModule } from './me/me.module.js';
@@ -29,6 +30,7 @@ import { TopicsModule } from './topics/topics.module.js';
     FeedModule,
     SettingsModule,
     TopicsModule,
+    IngestModule,
     SourcesModule,
   ],
 })

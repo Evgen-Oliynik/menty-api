@@ -8,3 +8,4 @@ export * from './identity.js';
 export * from './pulse.js';
 export * from './topics.js';
 export * from './sources.js';
+export * from './content.js';
