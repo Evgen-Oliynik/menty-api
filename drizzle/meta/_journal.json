@@ -43,6 +43,13 @@
       "when": 1796827521645,
       "tag": "0005_topic_ingest",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796827643762,
+      "tag": "0006_sources",
+      "breakpoints": true
     }
   ]
 }

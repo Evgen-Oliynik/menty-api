@@ -27,7 +27,8 @@
     "test:int": "vitest run --config vitest.int.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "seed:topics": "nest build && node dist/topics/seed/seed.cli.js"
+    "seed:topics": "nest build && node dist/topics/seed/seed.cli.js",
+    "seed:sources": "nest build && node dist/sources/seed/seed.cli.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

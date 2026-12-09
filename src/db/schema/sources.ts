@@ -1,0 +1,72 @@
+/** The ERD's sources group: who we gather from and through which feeds. */
+import {
+  boolean,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
+import { createdAt, primaryId, timestamptz } from './columns.js';
+import { topics } from './topics.js';
+
+export const sourceConnector = pgEnum('source_connector', [
+  'rss',
+  'youtube_api',
+  'podcast_search',
+  'reddit_json',
+  'other',
+]);
+
+export const fetchStatus = pgEnum('fetch_status', [
+  'ok',
+  'not_modified',
+  'failed',
+]);
+
+/** Written by `pnpm seed:sources`. Rows are deactivated, never deleted. */
+export const sources = pgTable('sources', {
+  id: primaryId(),
+  key: varchar('key', { length: 32 }).notNull().unique(),
+  name: varchar('name', { length: 80 }).notNull(),
+  /** A path on this API (`/source-icons/<key>.svg`) when the seed has a file. */
+  iconUrl: text('icon_url'),
+  homepageUrl: text('homepage_url'),
+  defaultEnabled: boolean('default_enabled').notNull().default(true),
+  isActive: boolean('is_active').notNull().default(true),
+  allowsFullText: boolean('allows_full_text').notNull().default(false),
+  createdAt: createdAt(),
+});
+
+export const sourceFeeds = pgTable(
+  'source_feeds',
+  {
+    id: primaryId(),
+    sourceId: uuid('source_id')
+      .notNull()
+      .references(() => sources.id),
+    connector: sourceConnector('connector').notNull(),
+    locator: text('locator').notNull(),
+    topicId: uuid('topic_id').references(() => topics.id),
+    language: varchar('language', { length: 8 }),
+    fetchIntervalMinutes: integer('fetch_interval_minutes')
+      .notNull()
+      .default(60),
+    isActive: boolean('is_active').notNull().default(true),
+    etag: text('etag'),
+    lastModified: text('last_modified'),
+    lastFetchedAt: timestamptz('last_fetched_at'),
+    lastStatus: fetchStatus('last_status'),
+    consecutiveFailures: smallint('consecutive_failures').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex().on(table.connector, table.locator),
+    index().on(table.sourceId),
+    index().on(table.topicId),
+  ],
+);

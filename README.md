@@ -70,6 +70,50 @@ topic without a file has no icon. The API serves the files as they are at
 `GET /topic-icons/<slug>.svg`, which clients may cache for a day; adding one
 needs no re-seed.
 
+## Sources and feeds
+
+`seeds/sources.json` is the only place sources and the feeds we gather from are
+defined:
+
+```json
+[
+  {
+    "key": "bbc",
+    "name": "BBC",
+    "homepage": "https://www.bbc.com",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://…/rss.xml",
+        "topic": "nature",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      }
+    ]
+  }
+]
+```
+
+To add a feed, append it to its source's `feeds` (or add a source), then run
+`pnpm seed:sources`. A second run changes nothing.
+
+- `connector` is `rss` (the locator is the feed URL) or `youtube_api` (the
+  locator is `channel:<channelId>` or `search:<query>`).
+- `topic` is a topic slug (`nature`, `music-lo-fi`) that `pnpm seed:topics`
+  already created, or absent. `language` and `fetchIntervalMinutes` (default 60) are optional.
+- Check the URL answers with valid RSS or Atom before adding it.
+- `allowsFullText` is `true` only when the licence allows it; record why in
+  `seeds/README.md`.
+- A feed or a source removed from the file is deactivated, not deleted. A
+  feed is identified by `(connector, locator)`, so changing a locator is a
+  removal plus a new feed.
+- An unknown topic slug, a malformed `youtube_api` locator or a duplicate
+  locator stops the command and names the entry; nothing is written.
+- An icon is `seeds/source-icons/<key>.svg`. When the file exists, the seed
+  sets `sources.icon_url` to `/source-icons/<key>.svg` (a path on this API),
+  which `GET /source-icons/<key>.svg` serves.
+
 ## API contract
 
 `openapi.json` describes the API, and `menty-mobile` generates its client from

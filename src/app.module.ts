@@ -12,6 +12,7 @@ import { JobsModule } from './jobs/jobs.module.js';
 import { MeModule } from './me/me.module.js';
 import { OnboardingModule } from './onboarding/onboarding.module.js';
 import { SettingsModule } from './settings/settings.module.js';
+import { SourcesModule } from './sources/sources.module.js';
 import { TopicsModule } from './topics/topics.module.js';
 
 @Module({
@@ -28,6 +29,7 @@ import { TopicsModule } from './topics/topics.module.js';
     FeedModule,
     SettingsModule,
     TopicsModule,
+    SourcesModule,
   ],
 })
 export class AppModule implements OnModuleInit {

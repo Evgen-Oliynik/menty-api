@@ -1,0 +1,288 @@
+[
+  {
+    "key": "npr",
+    "name": "NPR",
+    "homepage": "https://www.npr.org",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://feeds.npr.org/1039/rss.xml",
+        "topic": "music",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      },
+      {
+        "connector": "rss",
+        "locator": "https://feeds.npr.org/510306/podcast.xml",
+        "topic": "music",
+        "language": "en",
+        "fetchIntervalMinutes": 360
+      },
+      {
+        "connector": "rss",
+        "locator": "https://feeds.npr.org/510351/podcast.xml",
+        "topic": "nature",
+        "language": "en",
+        "fetchIntervalMinutes": 360
+      }
+    ]
+  },
+  {
+    "key": "stereogum",
+    "name": "Stereogum",
+    "homepage": "https://www.stereogum.com",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://www.stereogum.com/feed/",
+        "topic": "music",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      }
+    ]
+  },
+  {
+    "key": "99pi",
+    "name": "99% Invisible",
+    "homepage": "https://99percentinvisible.org",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://feeds.simplecast.com/BqbsxVfO",
+        "topic": "podcasts",
+        "language": "en",
+        "fetchIntervalMinutes": 360
+      }
+    ]
+  },
+  {
+    "key": "hidden-brain",
+    "name": "Hidden Brain",
+    "homepage": "https://hiddenbrain.org",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://feeds.simplecast.com/kwWc0lhf",
+        "topic": "podcasts",
+        "language": "en",
+        "fetchIntervalMinutes": 360
+      }
+    ]
+  },
+  {
+    "key": "this-american-life",
+    "name": "This American Life",
+    "homepage": "https://www.thisamericanlife.org",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://www.thisamericanlife.org/podcast/rss.xml",
+        "topic": "podcasts",
+        "language": "en",
+        "fetchIntervalMinutes": 360
+      }
+    ]
+  },
+  {
+    "key": "aeon",
+    "name": "Aeon",
+    "homepage": "https://aeon.co",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://aeon.co/feed.rss",
+        "topic": "reading",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      }
+    ]
+  },
+  {
+    "key": "marginalian",
+    "name": "The Marginalian",
+    "homepage": "https://www.themarginalian.org",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://www.themarginalian.org/feed/",
+        "topic": "reading",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      }
+    ]
+  },
+  {
+    "key": "lithub",
+    "name": "Literary Hub",
+    "homepage": "https://lithub.com",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://lithub.com/feed/",
+        "topic": "reading",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      }
+    ]
+  },
+  {
+    "key": "bbc",
+    "name": "BBC",
+    "homepage": "https://www.bbc.com",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://feeds.bbci.co.uk/sport/rss.xml",
+        "topic": "sport",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      },
+      {
+        "connector": "rss",
+        "locator": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+        "topic": "nature",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      },
+      {
+        "connector": "rss",
+        "locator": "https://podcasts.files.bbci.co.uk/p02nrsjn.rss",
+        "topic": "sport",
+        "language": "en",
+        "fetchIntervalMinutes": 360
+      }
+    ]
+  },
+  {
+    "key": "espn",
+    "name": "ESPN",
+    "homepage": "https://www.espn.com",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://www.espn.com/espn/rss/news",
+        "topic": "sport",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      }
+    ]
+  },
+  {
+    "key": "chess-com",
+    "name": "Chess.com",
+    "homepage": "https://www.chess.com",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://www.chess.com/rss/news",
+        "topic": "puzzles",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      }
+    ]
+  },
+  {
+    "key": "lichess",
+    "name": "Lichess",
+    "homepage": "https://lichess.org",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://lichess.org/blog.atom",
+        "topic": "puzzles",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      }
+    ]
+  },
+  {
+    "key": "youtube",
+    "name": "YouTube",
+    "homepage": "https://www.youtube.com",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "youtube_api",
+        "locator": "channel:UC4eYXhJI4-7wSWc8UNRwD4A",
+        "topic": "music",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "channel:UCsXVk37bltHxD1rDPwtNM8Q",
+        "topic": "nature",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "channel:UCQHX6ViZmPsWiYSFAyS0a3Q",
+        "topic": "puzzles",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "channel:UCsooa4yRKGN_zEE8iknghZA",
+        "topic": "reading",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:music live sessions",
+        "topic": "music",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:podcast full episode",
+        "topic": "podcasts",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:book essays",
+        "topic": "reading",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:sports highlights",
+        "topic": "sport",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:nature documentary",
+        "topic": "nature",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:logic puzzles",
+        "topic": "puzzles",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      }
+    ]
+  }
+]
