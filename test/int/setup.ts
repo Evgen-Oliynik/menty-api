@@ -44,6 +44,8 @@ export default async function setup(): Promise<() => Promise<void>> {
   }
 
   process.env.DATABASE_URL = url.href;
+  // No model download in tests, whatever `.env` says.
+  process.env.EMBEDDING_PROVIDER = 'fake';
   return drop;
 }
 

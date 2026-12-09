@@ -1,8 +1,62 @@
 [
-  { "topic": "Music", "subtopics": ["Lo-fi", "Jazz", "Ambient", "Classical"] },
-  { "topic": "Podcasts", "subtopics": [] },
-  { "topic": "Reading", "subtopics": [] },
-  { "topic": "Sport", "subtopics": ["Running", "Gym", "Yoga"] },
-  { "topic": "Nature", "subtopics": [] },
-  { "topic": "Puzzles", "subtopics": [] }
+  {
+    "topic": "Music",
+    "description": "Listening to and exploring music of every genre, from albums to live sets.",
+    "subtopics": [
+      {
+        "name": "Lo-fi",
+        "description": "Mellow lo-fi beats for studying, relaxing and winding down."
+      },
+      {
+        "name": "Jazz",
+        "description": "Jazz in all its eras, from swing and bebop to modern improvisation."
+      },
+      {
+        "name": "Ambient",
+        "description": "Slow, atmospheric ambient soundscapes for calm and focus."
+      },
+      {
+        "name": "Classical",
+        "description": "Classical and orchestral music, from baroque to contemporary composers."
+      }
+    ]
+  },
+  {
+    "topic": "Podcasts",
+    "description": "Spoken-word podcasts: conversations, storytelling and long-form shows.",
+    "subtopics": []
+  },
+  {
+    "topic": "Reading",
+    "description": "Books, essays and long reads that reward slow attention.",
+    "subtopics": []
+  },
+  {
+    "topic": "Sport",
+    "description": "Sport and physical activity, from training to the games themselves.",
+    "subtopics": [
+      {
+        "name": "Running",
+        "description": "Running for fitness and fun, from first 5Ks to marathons."
+      },
+      {
+        "name": "Gym",
+        "description": "Strength training and gym workouts, with form and programming tips."
+      },
+      {
+        "name": "Yoga",
+        "description": "Yoga practice for flexibility, strength and a calmer mind."
+      }
+    ]
+  },
+  {
+    "topic": "Nature",
+    "description": "The natural world: landscapes, wildlife, hiking and time outdoors.",
+    "subtopics": []
+  },
+  {
+    "topic": "Puzzles",
+    "description": "Puzzles and brain teasers, from crosswords to logic games.",
+    "subtopics": []
+  }
 ]

@@ -15,6 +15,8 @@ import {
   userSettings,
   userTopics,
 } from '../db/schema/index.js';
+import { BACKFILL_TOPIC_JOB } from '../jobs/job-names.js';
+import { JobQueue, type JobTx } from '../jobs/job-queue.js';
 import { ANSWER_KEYS, nextKey, type Answers } from './answers.js';
 import {
   balanceStart,
@@ -33,7 +35,10 @@ type Reader = Pick<Db, 'select'>;
 
 @Injectable()
 export class OnboardingService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly jobs: JobQueue,
+  ) {}
 
   async get(userId: string): Promise<OnboardingResponse> {
     const [answers, [user]] = await Promise.all([
@@ -101,6 +106,7 @@ export class OnboardingService {
         .values(DEFAULT_LIMITS.map((limit) => ({ userId, ...limit })))
         .onConflictDoNothing();
 
+      const before = await this.followedIds(tx, userId);
       await tx
         .delete(userTopics)
         .where(
@@ -123,6 +129,16 @@ export class OnboardingService {
           // A topic the user already has, such as a `manual` one, stays so.
           .onConflictDoNothing();
       }
+      const after = await this.followedIds(tx, userId);
+      const changed = [
+        ...after.filter((id) => !before.includes(id)),
+        ...before.filter((id) => !after.includes(id)),
+      ];
+      await this.recount(tx, changed);
+      await this.startBackfills(
+        tx,
+        after.filter((id) => !before.includes(id)),
+      );
 
       await tx
         .update(users)
@@ -131,6 +147,42 @@ export class OnboardingService {
 
       return this.buildPlan(tx, userId, answers);
     });
+  }
+
+  private async followedIds(db: Reader, userId: string): Promise<string[]> {
+    const rows = await db
+      .select({ id: userTopics.topicId })
+      .from(userTopics)
+      .where(eq(userTopics.userId, userId));
+    return rows.map((row) => row.id);
+  }
+
+  /** Sets `followers_count` to the number of `user_topics` rows. */
+  private async recount(tx: JobTx, ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await tx
+      .update(topics)
+      .set({
+        followersCount: sql`(select count(*)::int from ${userTopics} where ${userTopics.topicId} = ${topics.id})`,
+      })
+      .where(inArray(topics.id, ids));
+  }
+
+  /** A newly followed topic nobody gathered content for starts its backfill. */
+  private async startBackfills(tx: JobTx, ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const started = await tx
+      .update(topics)
+      .set({ ingestStatus: 'backfilling' })
+      .where(and(inArray(topics.id, ids), eq(topics.ingestStatus, 'new')))
+      .returning({ id: topics.id });
+    for (const { id } of started) {
+      await this.jobs.send(
+        BACKFILL_TOPIC_JOB,
+        { topicId: id },
+        { singletonKey: id, tx },
+      );
+    }
   }
 
   async plan(userId: string): Promise<PlanResponse> {

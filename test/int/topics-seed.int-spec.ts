@@ -11,6 +11,7 @@ import type { AuthResponse } from '../../src/auth/auth.dto.js';
 import { DB, type Db } from '../../src/db/db.module.js';
 import { topics, userTopics } from '../../src/db/schema/index.js';
 import { readCatalog } from '../../src/topics/seed/read-catalog.js';
+import { EmbeddingService } from '../../src/embedding/embedding.service.js';
 import { seedTopics } from '../../src/topics/seed/seed-topics.js';
 import { defaultSeedsDir, SEEDS_DIR } from '../../src/topics/seeds-dir.js';
 import type { TopicResponse } from '../../src/topics/topics.dto.js';
@@ -28,6 +29,7 @@ describe('topic catalog', () => {
   let db: Db;
   let seedsDir: string;
   let accessToken: string;
+  let embedder: EmbeddingService;
 
   // The app reads a copy of `seeds/`, so a test can edit the file.
   beforeEach(async () => {
@@ -48,6 +50,7 @@ describe('topic catalog', () => {
     app = moduleRef.createNestApplication();
     await app.init();
     db = app.get<Db>(DB);
+    embedder = app.get(EmbeddingService);
     await db.delete(userTopics);
     await db.delete(topics);
 
@@ -71,8 +74,12 @@ describe('topic catalog', () => {
 
   const seed = async (file: File) => {
     await writeFile(join(seedsDir, 'topics.json'), JSON.stringify(file));
-    return seedTopics(db, await readCatalog(seedsDir));
+    const { added, updated, deactivated } = await seedAndEmbed();
+    return { added, updated, deactivated };
   };
+
+  const seedAndEmbed = async () =>
+    seedTopics(db, await readCatalog(seedsDir), embedder);
 
   const allRows = () => db.select().from(topics).orderBy(asc(topics.slug));
 
@@ -102,6 +109,46 @@ describe('topic catalog', () => {
       deactivated: 0,
     });
     expect(await allRows()).toEqual(before);
+  });
+
+  it('embeds on the first run and not on the second', async () => {
+    const embedQuery = vi.spyOn(embedder, 'embedQuery');
+    const file = [
+      {
+        topic: 'Music',
+        description: 'Sounds.',
+        subtopics: [{ name: 'Jazz', description: 'Swing.' }, 'Lo-fi'],
+      },
+    ];
+    await writeFile(join(seedsDir, 'topics.json'), JSON.stringify(file));
+
+    expect((await seedAndEmbed()).embedded).toBe(3);
+    expect(embedQuery).toHaveBeenCalledTimes(1);
+    expect(embedQuery).toHaveBeenCalledWith([
+      'Music. Sounds.',
+      'Jazz. Swing.',
+      'Lo-fi',
+    ]);
+    const rows = await allRows();
+    expect(rows.map((row) => row.embeddingModel)).toEqual([
+      'fake',
+      'fake',
+      'fake',
+    ]);
+    expect(rows[0].embedding).toHaveLength(384);
+
+    embedQuery.mockClear();
+    expect((await seedAndEmbed()).embedded).toBe(0);
+    expect(embedQuery).not.toHaveBeenCalled();
+
+    // Only the topic whose text changed is embedded again.
+    file[0].subtopics[0] = { name: 'Jazz', description: 'Bebop.' };
+    await writeFile(join(seedsDir, 'topics.json'), JSON.stringify(file));
+    expect((await seedAndEmbed()).embedded).toBe(1);
+
+    // A row embedded by another model is embedded again.
+    await db.update(topics).set({ embeddingModel: 'multilingual-e5-small@q8' });
+    expect((await seedAndEmbed()).embedded).toBe(3);
   });
 
   it('deactivates what the file dropped, and brings it back', async () => {

@@ -3,6 +3,7 @@ import { z } from 'zod';
 export interface CatalogEntry {
   slug: string;
   name: string;
+  description: string | null;
 }
 
 export interface CatalogTopic extends CatalogEntry {
@@ -14,8 +15,13 @@ const MAX_NAME = 80;
 export const MAX_SLUG = 64;
 
 const name = z.string().trim().min(1).max(MAX_NAME);
+const description = z.string().trim().min(1).optional();
+const subtopic = z.union([
+  name.transform((value) => ({ name: value, description: undefined })),
+  z.strictObject({ name, description }),
+]);
 const fileSchema = z.array(
-  z.strictObject({ topic: name, subtopics: z.array(name) }),
+  z.strictObject({ topic: name, description, subtopics: z.array(subtopic) }),
 );
 
 /** `Lo-fi` -> `lo-fi`, `Café & Tea` -> `cafe-tea`. */
@@ -60,16 +66,21 @@ export function parseTopics(json: string): CatalogTopic[] {
     return slug;
   };
 
-  return parsed.data.map(({ topic, subtopics }) => {
+  return parsed.data.map(({ topic, description, subtopics }) => {
     const slug = ownSlug(topic);
     claim(slug, topic);
     return {
       slug,
       name: topic,
-      subtopics: subtopics.map((subtopic) => {
-        const childSlug = `${slug}-${ownSlug(subtopic)}`;
-        claim(childSlug, `${topic} > ${subtopic}`);
-        return { slug: childSlug, name: subtopic };
+      description: description ?? null,
+      subtopics: subtopics.map((child) => {
+        const childSlug = `${slug}-${ownSlug(child.name)}`;
+        claim(childSlug, `${topic} > ${child.name}`);
+        return {
+          slug: childSlug,
+          name: child.name,
+          description: child.description ?? null,
+        };
       }),
     };
   });

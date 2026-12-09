@@ -1,7 +1,7 @@
 import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import type { AuthResponse } from '../../src/auth/auth.dto.js';
@@ -282,6 +282,52 @@ describe('onboarding completion', () => {
 
     expect(response.body).toMatchObject({ topTopics: ['Music', 'Jazz'] });
     expect(Object.keys(await topicsOf()).sort()).toEqual([music, jazz].sort());
+  });
+
+  it('counts followers and starts one backfill per new topic', async () => {
+    const counts = async () =>
+      Object.fromEntries(
+        (
+          await db
+            .select()
+            .from(topics)
+            .where(inArray(topics.id, [music, jazz, nature]))
+        ).map((row) => [row.id, [row.followersCount, row.ingestStatus]]),
+      );
+    const jobs = async () =>
+      (
+        await db.execute(
+          sql`select data->>'topicId' as id from pgboss.job where name = 'ingest.backfill-topic' and singleton_key in (${music}, ${jazz}, ${nature})`,
+        )
+      ).rows.map((row) => row.id as string);
+    await db
+      .update(topics)
+      .set({ ingestStatus: 'ready' })
+      .where(eq(topics.id, nature));
+
+    await answerAll();
+    await complete().expect(200);
+    expect(await counts()).toEqual({
+      [music]: [1, 'backfilling'],
+      [jazz]: [1, 'backfilling'],
+      [nature]: [1, 'ready'],
+    });
+    expect((await jobs()).sort()).toEqual([music, jazz].sort());
+
+    // Repeating adds no rows, no count and no job.
+    await complete().expect(200);
+    expect((await counts())[music]).toEqual([1, 'backfilling']);
+    expect(await jobs()).toHaveLength(2);
+
+    // Removing a topic lowers its count; the others stay.
+    await save('q3_topics', { topicIds: [nature] });
+    await complete().expect(200);
+    expect(await counts()).toEqual({
+      [music]: [0, 'backfilling'],
+      [jazz]: [0, 'backfilling'],
+      [nature]: [1, 'ready'],
+    });
+    expect(await jobs()).toHaveLength(2);
   });
 
   it('takes two calls at once', async () => {
