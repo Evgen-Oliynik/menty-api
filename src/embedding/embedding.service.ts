@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { EmbeddingInputTooLongError } from './embedding.errors.js';
+import { LocalModelClient } from './local-model.client.js';
 
 export const EMBEDDING_DIMENSIONS = 384;
 /** The model's input limit, prefix included. */
@@ -12,31 +13,17 @@ const PREFIX_ROOM = 4;
 export const QUERY_PREFIX = 'query: ';
 export const PASSAGE_PREFIX = 'passage: ';
 
-const LOCAL_MODEL = 'Xenova/multilingual-e5-small';
-
 /** Stored beside every vector, in `embedding_model`. */
 export type EmbeddingModelName = 'multilingual-e5-small@q8' | 'fake';
 
-// The slice of transformers.js this service uses.
-interface Tokenizer {
-  (text: string): { input_ids: { size: number } };
-}
-type Extractor = (
-  texts: string[],
-  options: { pooling: 'mean'; normalize: boolean },
-) => Promise<{ tolist(): number[][] }>;
-interface LocalModel {
-  tokenizer: Tokenizer;
-  extractor: Extractor;
-}
-
 /**
  * Turns text into `vector(384)` embeddings. The only place that adds the e5
- * prefixes (`query: `, `passage: `).
+ * prefixes (`query: `, `passage: `). The local model runs in a worker thread,
+ * off the event loop.
  */
 @Injectable()
-export class EmbeddingService {
-  private local?: Promise<LocalModel>;
+export class EmbeddingService implements OnApplicationShutdown {
+  private readonly local = new LocalModelClient();
 
   constructor(private readonly config: ConfigService<Env, true>) {}
 
@@ -61,8 +48,7 @@ export class EmbeddingService {
   /** Tokens in `text`, by the model's tokenizer (words, for the fake provider). */
   async countTokens(text: string): Promise<number> {
     if (this.provider === 'fake') return words(text).length;
-    const { tokenizer } = await this.model();
-    return tokenizer(text).input_ids.size;
+    return this.local.countTokens(text);
   }
 
   /**
@@ -115,34 +101,12 @@ export class EmbeddingService {
       }
     }
     if (this.provider === 'fake') return prefixed.map(fakeVector);
-    const { extractor } = await this.model();
-    const output = await extractor(prefixed, {
-      pooling: 'mean',
-      normalize: true,
-    });
-    return output.tolist();
+    return this.local.embed(prefixed);
   }
 
-  /** Loads the model on first use, once. A failed load is retried next time. */
-  private model(): Promise<LocalModel> {
-    this.local ??= loadLocalModel().catch((error: unknown) => {
-      this.local = undefined;
-      throw error;
-    });
-    return this.local;
+  async onApplicationShutdown(): Promise<void> {
+    await this.local.terminate();
   }
-}
-
-async function loadLocalModel(): Promise<LocalModel> {
-  const { AutoTokenizer, pipeline } = await import('@huggingface/transformers');
-  const [tokenizer, extractor] = await Promise.all([
-    AutoTokenizer.from_pretrained(LOCAL_MODEL),
-    pipeline('feature-extraction', LOCAL_MODEL, { dtype: 'q8' }),
-  ]);
-  return {
-    tokenizer: tokenizer as unknown as Tokenizer,
-    extractor: extractor as unknown as Extractor,
-  };
 }
 
 function words(text: string): string[] {

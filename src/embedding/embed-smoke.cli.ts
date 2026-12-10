@@ -39,6 +39,8 @@ if (service.modelName !== 'multilingual-e5-small@q8') {
   failures.push(`modelName: ${service.modelName}`);
 }
 
+await service.onApplicationShutdown();
+
 if (failures.length > 0) {
   console.error(`embed:smoke FAILED\n- ${failures.join('\n- ')}`);
   process.exit(1);

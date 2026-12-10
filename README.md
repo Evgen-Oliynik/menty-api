@@ -193,6 +193,7 @@ Every feed endpoint is `403 onboarding_required` until onboarding is complete
 (`embedQuery`, `embedPassages`). `EMBEDDING_PROVIDER` picks the provider:
 
 - `local`: transformers.js runs `Xenova/multilingual-e5-small` (q8) on the CPU.
+  It runs in one worker thread per process, so it does not block HTTP requests.
   **The first use downloads about 120 MB of model files** (loaded once per
   process, lazily). They are cached in `.cache/` inside the installed
   `@huggingface/transformers` package (`node_modules/@huggingface/transformers/.cache/`),

@@ -22,8 +22,9 @@ import { TopicsModule } from './topics/topics.module.js';
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     ErrorsModule,
     DbModule,
-    JobsModule,
+    // Before JobsModule, so it shuts down after the queue has drained its jobs.
     EmbeddingModule,
+    JobsModule,
     AuthModule,
     HealthModule,
     MeModule,
