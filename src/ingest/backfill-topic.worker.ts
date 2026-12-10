@@ -20,7 +20,8 @@ export class BackfillTopicWorker implements OnModuleInit {
     await this.jobs.work<{ topicId: string; fetchedAt: string }>(
       BACKFILL_SETTLE_JOB,
       { concurrency: 1 },
-      (data) => this.service.settle(data.topicId, data.fetchedAt),
+      (data, { lastAttempt }) =>
+        this.service.settle(data.topicId, data.fetchedAt, { lastAttempt }),
     );
   }
 }

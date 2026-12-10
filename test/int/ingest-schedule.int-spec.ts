@@ -243,6 +243,35 @@ describe('ingest schedule and topic backfill', () => {
       });
     });
 
+    it('fails when the last settle attempt throws, and the next tick retries it', async () => {
+      const topicId = await makeTopic(1);
+      await makeFeed(topicId);
+      await backfill.run(topicId);
+      const fetchedAt = new Date().toISOString();
+      // Announcing the topic is what throws, so `ready` is rolled back.
+      const send = vi.spyOn(app.get(JobQueue), 'send');
+
+      send.mockRejectedValueOnce(new Error('queue down'));
+      await expect(backfill.settle(topicId, fetchedAt)).rejects.toThrow(
+        'queue down',
+      );
+      expect((await topicRow(topicId)).ingestStatus).toBe('backfilling');
+
+      send.mockRejectedValueOnce(new Error('queue down'));
+      await expect(
+        backfill.settle(topicId, fetchedAt, { lastAttempt: true }),
+      ).rejects.toThrow('queue down');
+      send.mockRestore();
+      expect((await topicRow(topicId)).ingestStatus).toBe('failed');
+
+      await tick.tick();
+
+      expect(sent).toContainEqual({
+        name: 'ingest.backfill-topic',
+        data: { topicId },
+      });
+    });
+
     it('is ready after the first look for a topic with no feeds', async () => {
       const topicId = await makeTopic(1);
       await backfill.run(topicId);

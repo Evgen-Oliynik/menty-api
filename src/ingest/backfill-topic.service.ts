@@ -78,9 +78,31 @@ export class BackfillTopicService {
 
   /**
    * Marks a fetched topic `ready` and announces it once none of its items is `pending`, or the time
-   * limit since `fetchedAt` has passed; otherwise looks again later.
+   * limit since `fetchedAt` has passed; otherwise looks again later. Anything thrown is rethrown; on the
+   * `lastAttempt` it also marks the topic `failed`, so the tick retries it.
    */
-  async settle(topicId: string, fetchedAt: string): Promise<void> {
+  async settle(
+    topicId: string,
+    fetchedAt: string,
+    { lastAttempt = false }: { lastAttempt?: boolean } = {},
+  ): Promise<void> {
+    try {
+      await this.trySettle(topicId, fetchedAt);
+    } catch (error) {
+      if (lastAttempt) {
+        this.logger.error(`Settling topic ${topicId} gave up`, error);
+        await this.db
+          .update(topics)
+          .set({ ingestStatus: 'failed' })
+          .where(
+            and(eq(topics.id, topicId), eq(topics.ingestStatus, 'backfilling')),
+          );
+      }
+      throw error;
+    }
+  }
+
+  private async trySettle(topicId: string, fetchedAt: string): Promise<void> {
     if (Date.now() - Date.parse(fetchedAt) < SETTLE_LIMIT_MS) {
       const pending = await this.db
         .select({ id: contentItems.id })

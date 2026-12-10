@@ -43,7 +43,7 @@ const QUEUE_RETRY: Record<
   { retryLimit: number; retryDelay: number; retryBackoff: boolean }
 > = {
   [CONTENT_PROCESS_JOB]: { retryLimit: 3, retryDelay: 30, retryBackoff: true },
-  // A settle job that gives up leaves its topic `backfilling` for good.
+  // A settle job that gives up marks its topic `failed`, which the tick retries.
   [BACKFILL_SETTLE_JOB]: { retryLimit: 3, retryDelay: 30, retryBackoff: true },
 };
 
