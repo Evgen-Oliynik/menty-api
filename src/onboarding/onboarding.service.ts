@@ -15,6 +15,7 @@ import {
   userSettings,
   userTopics,
 } from '../db/schema/index.js';
+import { FeedRebuildService } from '../feed/feed-rebuild.service.js';
 import { BACKFILL_TOPIC_JOB } from '../jobs/job-names.js';
 import { JobQueue, type JobTx } from '../jobs/job-queue.js';
 import { ANSWER_KEYS, nextKey, type Answers } from './answers.js';
@@ -38,6 +39,7 @@ export class OnboardingService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly jobs: JobQueue,
+    private readonly rebuilds: FeedRebuildService,
   ) {}
 
   async get(userId: string): Promise<OnboardingResponse> {
@@ -135,6 +137,9 @@ export class OnboardingService {
       await this.adjustFollowers(tx, added, 1);
       await this.adjustFollowers(tx, removed, -1);
       await this.startBackfills(tx, added);
+      if (added.length > 0 || removed.length > 0) {
+        await this.rebuilds.topicsChanged(tx, userId);
+      }
 
       await tx
         .update(users)
