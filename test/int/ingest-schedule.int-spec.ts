@@ -1,15 +1,23 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { eq } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 import { AppModule } from '../../src/app.module.js';
 import { DB, type Db } from '../../src/db/db.module.js';
-import { sourceFeeds, sources, topics } from '../../src/db/schema/index.js';
+import {
+  ingestRuns,
+  sourceFeeds,
+  sources,
+  topics,
+} from '../../src/db/schema/index.js';
 import {
   Connector,
   type FetchResult,
 } from '../../src/ingest/connectors/connector.js';
 import { BackfillTopicService } from '../../src/ingest/backfill-topic.service.js';
-import { CONNECTORS } from '../../src/ingest/ingest-feed.service.js';
+import {
+  CONNECTORS,
+  IngestFeedService,
+} from '../../src/ingest/ingest-feed.service.js';
 import { IngestTickService } from '../../src/ingest/ingest-tick.service.js';
 import { JobQueue } from '../../src/jobs/job-queue.js';
 
@@ -65,6 +73,14 @@ describe('ingest schedule and topic backfill', () => {
       .insert(sources)
       .values({ key: `s${tag}`.slice(0, 32), name: 'S' })
       .returning({ id: sources.id });
+  });
+
+  // Other specs delete topics and sources, so leave none of ours behind.
+  afterEach(async () => {
+    await db.delete(ingestRuns);
+    await db.delete(sourceFeeds);
+    await db.delete(sources).where(eq(sources.id, sourceId));
+    await db.delete(topics).where(like(topics.slug, `t-${tag}-%`));
   });
 
   const makeTopic = async (followers: number) => {
@@ -184,6 +200,25 @@ describe('ingest schedule and topic backfill', () => {
       expect(row.ingestStatus).toBe('failed');
       expect(row.backfilledAt).toBeNull();
       expect(sent.map((s) => s.name)).not.toContain('feed.topic-ready');
+    });
+
+    it('fails on an unexpected throw, and the next tick retries it', async () => {
+      const topicId = await makeTopic(1);
+      await makeFeed(topicId);
+      const run = vi
+        .spyOn(app.get(IngestFeedService), 'run')
+        .mockRejectedValueOnce(new Error('db down'));
+
+      await expect(backfill.run(topicId)).rejects.toThrow('db down');
+      run.mockRestore();
+      expect((await topicRow(topicId)).ingestStatus).toBe('failed');
+
+      await tick.tick();
+
+      expect(sent).toContainEqual({
+        name: 'ingest.backfill-topic',
+        data: { topicId },
+      });
     });
 
     it('is ready when at least one feed worked', async () => {

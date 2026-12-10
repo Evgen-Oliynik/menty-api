@@ -16,8 +16,23 @@ export class BackfillTopicService {
     private readonly feeds: IngestFeedService,
   ) {}
 
-  /** Fetches every active feed of the topic, then marks it `ready` (or `failed` when every feed failed). */
+  /**
+   * Fetches every active feed of the topic, then marks it `ready` (or `failed` when every feed failed).
+   * Anything thrown also marks it `failed`, so the tick retries it, and is rethrown to fail the job.
+   */
   async run(topicId: string): Promise<void> {
+    try {
+      await this.backfill(topicId);
+    } catch (error) {
+      await this.db
+        .update(topics)
+        .set({ ingestStatus: 'failed' })
+        .where(eq(topics.id, topicId));
+      throw error;
+    }
+  }
+
+  private async backfill(topicId: string): Promise<void> {
     const bound = await this.db
       .select({ id: sourceFeeds.id })
       .from(sourceFeeds)
