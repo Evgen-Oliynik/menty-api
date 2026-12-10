@@ -21,7 +21,7 @@ import { FeedBuilder } from './feed-builder.js';
 import type { FeedCard, FeedTodayResponse } from './feed.dto.js';
 
 /** FR-18: how long a first feed waits for the topics' backfills. */
-const BACKFILL_WAIT_MS = 3 * 60_000;
+const BACKFILL_WAIT_MS = 5 * 60_000;
 const RETRY_AFTER_SEC = 5;
 
 @Injectable()

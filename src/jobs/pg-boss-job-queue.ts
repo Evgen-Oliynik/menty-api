@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { sql } from 'drizzle-orm';
 import { PgBoss, type ConnectionOptions, type JobWithMetadata } from 'pg-boss';
 import type { Env } from '../config/env.js';
-import { CONTENT_PROCESS_JOB } from './job-names.js';
+import { BACKFILL_SETTLE_JOB, CONTENT_PROCESS_JOB } from './job-names.js';
 import {
   JobQueue,
   type JobAttempt,
@@ -43,6 +43,8 @@ const QUEUE_RETRY: Record<
   { retryLimit: number; retryDelay: number; retryBackoff: boolean }
 > = {
   [CONTENT_PROCESS_JOB]: { retryLimit: 3, retryDelay: 30, retryBackoff: true },
+  // A settle job that gives up leaves its topic `backfilling` for good.
+  [BACKFILL_SETTLE_JOB]: { retryLimit: 3, retryDelay: 30, retryBackoff: true },
 };
 
 @Injectable()

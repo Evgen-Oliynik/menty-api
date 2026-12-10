@@ -216,7 +216,7 @@ describe('GET /feed/today', () => {
     expect(await feedsOf(session.user.id)).toHaveLength(1);
   });
 
-  it('is building while a topic backfills, for 3 minutes at most', async () => {
+  it('is building while a topic backfills, for 5 minutes at most', async () => {
     // Completion turns a `new` topic into `backfilling`.
     const topic = await makeTopic('new');
     const session = await signIn();
@@ -226,11 +226,18 @@ describe('GET /feed/today', () => {
     expect(response.body).toEqual({ status: 'building', retryAfterSec: 5 });
     expect(await feedsOf(session.user.id)).toEqual([]);
 
-    await db
-      .update(users)
-      .set({ onboardingCompletedAt: new Date(Date.now() - 3 * 60_000 - 1000) })
-      .where(eq(users.id, session.user.id));
+    const completedAgo = (ms: number) =>
+      db
+        .update(users)
+        .set({ onboardingCompletedAt: new Date(Date.now() - ms) })
+        .where(eq(users.id, session.user.id));
 
+    await completedAgo(4 * 60_000);
+    expect((await feed(session).expect(200)).body).toMatchObject({
+      status: 'building',
+    });
+
+    await completedAgo(5 * 60_000 + 1000);
     expect((await ready(session)).items).toEqual([]);
   });
 

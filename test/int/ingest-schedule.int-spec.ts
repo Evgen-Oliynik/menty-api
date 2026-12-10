@@ -4,6 +4,9 @@ import { eq, like } from 'drizzle-orm';
 import { AppModule } from '../../src/app.module.js';
 import { DB, type Db } from '../../src/db/db.module.js';
 import {
+  authors,
+  contentItems,
+  contentItemTopics,
   ingestRuns,
   sourceFeeds,
   sources,
@@ -77,6 +80,9 @@ describe('ingest schedule and topic backfill', () => {
 
   // Other specs delete topics and sources, so leave none of ours behind.
   afterEach(async () => {
+    await db.delete(contentItemTopics);
+    await db.delete(contentItems);
+    await db.delete(authors);
     await db.delete(ingestRuns);
     await db.delete(sourceFeeds);
     await db.delete(sources).where(eq(sources.id, sourceId));
@@ -166,11 +172,66 @@ describe('ingest schedule and topic backfill', () => {
     });
   });
 
+  /** Runs the settle job the backfill left behind, as the worker would. */
+  const settle = async (fetchedAt?: Date) => {
+    const job = sent.findLast((s) => s.name === 'ingest.backfill-settle')!;
+    sent.length = 0;
+    await backfill.settle(
+      job.data.topicId as string,
+      fetchedAt?.toISOString() ?? (job.data.fetchedAt as string),
+    );
+  };
+  const item = {
+    externalId: 'guid-1',
+    url: 'https://example.com/post-1',
+    title: 'A story',
+    summary: 'Summary',
+    publishedAt: new Date(),
+    format: 'read' as const,
+    playerKind: 'reader' as const,
+    categories: [],
+  };
+
   describe('ingest.backfill-topic', () => {
+    it('waits for the pending items, then is ready', async () => {
+      const topicId = await makeTopic(1);
+      const feedId = await makeFeed(topicId);
+      connector.next = { status: 'ok', items: [item] };
+      await backfill.run(topicId);
+
+      await settle();
+
+      expect((await topicRow(topicId)).ingestStatus).toBe('backfilling');
+      expect(sent.map((s) => s.name)).toEqual(['ingest.backfill-settle']);
+
+      await db
+        .update(contentItems)
+        .set({ status: 'ready' })
+        .where(eq(contentItems.sourceFeedId, feedId));
+      await settle();
+
+      expect((await topicRow(topicId)).ingestStatus).toBe('ready');
+      expect(sent).toEqual([{ name: 'feed.topic-ready', data: { topicId } }]);
+    });
+
+    it('is ready 5 minutes after the fetches, items pending or not', async () => {
+      const topicId = await makeTopic(1);
+      await makeFeed(topicId);
+      connector.next = { status: 'ok', items: [item] };
+      await backfill.run(topicId);
+
+      await settle(new Date(Date.now() - 5 * 60_000));
+
+      expect((await topicRow(topicId)).ingestStatus).toBe('ready');
+      expect(sent.map((s) => s.name)).toEqual(['feed.topic-ready']);
+    });
+
     it('marks the topic ready and announces it', async () => {
       const topicId = await makeTopic(1);
       await makeFeed(topicId);
       await backfill.run(topicId);
+      expect((await topicRow(topicId)).ingestStatus).toBe('backfilling');
+      await settle();
 
       const row = await topicRow(topicId);
       expect(row.ingestStatus).toBe('ready');
@@ -182,9 +243,10 @@ describe('ingest schedule and topic backfill', () => {
       });
     });
 
-    it('is ready at once for a topic with no feeds', async () => {
+    it('is ready after the first look for a topic with no feeds', async () => {
       const topicId = await makeTopic(1);
       await backfill.run(topicId);
+      await settle();
       expect((await topicRow(topicId)).ingestStatus).toBe('ready');
       expect(sent.map((s) => s.name)).toContain('feed.topic-ready');
     });
@@ -199,6 +261,7 @@ describe('ingest schedule and topic backfill', () => {
       const row = await topicRow(topicId);
       expect(row.ingestStatus).toBe('failed');
       expect(row.backfilledAt).toBeNull();
+      expect(sent.map((s) => s.name)).not.toContain('ingest.backfill-settle');
       expect(sent.map((s) => s.name)).not.toContain('feed.topic-ready');
     });
 
@@ -250,6 +313,7 @@ describe('ingest schedule and topic backfill', () => {
       await makeFeed(topicId);
       await makeFeed(topicId, { isActive: false });
       await backfill.run(topicId);
+      await settle();
       expect((await topicRow(topicId)).ingestStatus).toBe('ready');
     });
   });

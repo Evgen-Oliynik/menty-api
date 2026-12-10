@@ -119,9 +119,11 @@ To add a feed, append it to its source's `feeds` (or add a source), then run
 With `JOBS_ENABLED=true` the cron job `ingest.tick` runs every 5 minutes and
 enqueues `ingest.fetch-feed` for each due feed (rule in `src/ingest/due.ts`).
 A feed bound to a topic is fetched only while the topic has followers. A new
-topic is backfilled at once by `ingest.backfill-topic`, which ends with the
-topic `ready` (or `failed`, and the next tick retries it while it has
-followers).
+topic is backfilled at once by `ingest.backfill-topic`, which fetches its feeds
+(if every one fails, the topic is `failed`, and the next tick retries it while it
+has followers). `ingest.backfill-settle` then looks every 15 s and marks the
+topic `ready` once none of its items is `pending`, or 5 minutes after the
+fetches ended.
 
 `pnpm ingest:run` fetches every active feed once, by hand, then processes each
 feed's pending items one at a time (the new ones and those an earlier run left
