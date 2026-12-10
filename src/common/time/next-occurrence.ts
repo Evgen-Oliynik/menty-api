@@ -17,18 +17,3 @@ export function occurrenceOn(
     }).epochMilliseconds,
   );
 }
-
-/** The first instant after `now` at which the user's clock reads `time`. */
-export function nextOccurrence(
-  time: string,
-  user: { timezone: string },
-  now: Date,
-): Date {
-  const today = Temporal.Instant.fromEpochMilliseconds(now.getTime())
-    .toZonedDateTimeISO(user.timezone)
-    .toPlainDate();
-  const todays = occurrenceOn(today.toString(), time, user);
-  return todays > now
-    ? todays
-    : occurrenceOn(today.add({ days: 1 }).toString(), time, user);
-}

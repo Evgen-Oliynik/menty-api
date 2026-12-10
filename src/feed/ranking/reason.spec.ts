@@ -109,6 +109,24 @@ describe('reason', () => {
       });
     });
 
+    it.each([
+      [1, 'A'],
+      [8, 'An'],
+      [11, 'An'],
+      [18, 'An'],
+      [80, 'An'],
+      [89, 'An'],
+      [100, 'A'],
+    ])('puts the right article before %i minutes', (minutes, article) => {
+      expect(
+        reason(
+          ranked({ readingTimeSec: minutes * 60 }),
+          profile(),
+          used(1, 1, 0),
+        ).text,
+      ).toBe(`${article} ${minutes}-minute read, like you asked.`);
+    });
+
     it('never says 0 minutes', () => {
       expect(
         reason(ranked({ readingTimeSec: 0 }), profile(), used(1, 1, 0)).text,

@@ -23,6 +23,12 @@ const VERB = { read: 'read', watch: 'watch', listen: 'listen' } as const;
 const lengthSec = (c: Candidate): number | null =>
   (c.format === 'read' ? c.readingTimeSec : c.durationSec) ?? null;
 
+/** "An eight", "an eleven", "an eighteen", "an eighty-…". */
+const article = (minutes: number): 'A' | 'An' =>
+  [8, 11, 18].includes(minutes) || (minutes >= 80 && minutes <= 89)
+    ? 'An'
+    : 'A';
+
 export const newUsed = (): UsedSoFar => ({ hardest: 0, topic: 0, format: 0 });
 
 /**
@@ -52,7 +58,7 @@ export const reason = (
     text.topic = `Because you follow ${item.followedMatch.topicName}.`;
   }
   if (minutes !== null && profile.preferredFormats?.includes(c.format)) {
-    text.format = `A ${minutes}-minute ${VERB[c.format]}, like you asked.`;
+    text.format = `${article(minutes)} ${minutes}-minute ${VERB[c.format]}, like you asked.`;
   }
 
   let best: Template | null = null;
