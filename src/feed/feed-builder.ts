@@ -55,11 +55,14 @@ export class FeedBuilder {
   /**
    * Writes the next version of the user's feed for `localDate`. A rebuild
    * supersedes the previous version and keeps its done and hidden items.
+   * With `onlyIfMissing` an active feed for the day is returned instead, so
+   * concurrent callers get one feed.
    */
   build(
     userId: string,
     localDate: string,
     trigger: FeedTrigger,
+    { onlyIfMissing = false }: { onlyIfMissing?: boolean } = {},
   ): Promise<Feed> {
     return this.db.transaction(async (tx) => {
       // One build per user at a time: the next one sees what this one wrote.
@@ -68,11 +71,14 @@ export class FeedBuilder {
       );
       const now = new Date();
       const [previous] = await tx
-        .select({ id: feeds.id, version: feeds.version })
+        .select()
         .from(feeds)
         .where(and(eq(feeds.userId, userId), eq(feeds.localDate, localDate)))
         .orderBy(desc(feeds.version))
         .limit(1);
+      if (onlyIfMissing && previous && previous.supersededAt === null) {
+        return previous;
+      }
       const kept = previous ? await this.keptItems(tx, previous.id) : [];
 
       const profile = await this.profile(tx, userId, now);

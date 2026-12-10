@@ -4,7 +4,6 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import type { AuthResponse } from '../../src/auth/auth.dto.js';
-import type { FeedTodayResponse } from '../../src/feed/feed.dto.js';
 
 describe('feed gate', () => {
   let app: INestApplication<Server>;
@@ -19,7 +18,6 @@ describe('feed gate', () => {
   });
 
   afterEach(async () => {
-    vi.useRealTimers();
     await app.close();
   });
 
@@ -71,10 +69,6 @@ describe('feed gate', () => {
       .auth(session.accessToken, { type: 'bearer' })
       .expect(200);
 
-  /** Only `Date` is faked: the server and the database keep their timers. */
-  const setNow = (now: string) =>
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) });
-
   it('needs an access token', async () => {
     await request(app.getHttpServer()).get('/feed/today').expect(401);
   });
@@ -100,30 +94,4 @@ describe('feed gate', () => {
 
     await feed(other).expect(403);
   });
-
-  // Asia/Kolkata is UTC+5:30, so 18:00 there is 12:30 UTC.
-  it.each([
-    ['before', '2026-12-09T12:00:00Z', '2026-12-09', '2026-12-09'],
-    ['after', '2026-12-09T13:00:00Z', '2026-12-09', '2026-12-10'],
-    // Already the 10th in Kolkata, still the 9th in UTC.
-    ['past midnight', '2026-12-09T20:00:00Z', '2026-12-10', '2026-12-10'],
-  ])(
-    'says when the feed is due, %s the delivery time',
-    async (_, now, localDate, deliveryDate) => {
-      setNow(now);
-      const session = await signIn('Asia/Kolkata');
-      await answerAll(session);
-      await complete(session);
-
-      const response = await feed(session).expect(200);
-
-      const expected: FeedTodayResponse = {
-        status: 'waiting',
-        localDate,
-        deliveryTime: '18:00',
-        deliversAt: `${deliveryDate}T12:30:00.000Z`,
-      };
-      expect(response.body).toEqual(expected);
-    },
-  );
 });

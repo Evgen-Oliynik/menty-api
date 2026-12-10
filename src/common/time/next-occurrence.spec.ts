@@ -1,4 +1,4 @@
-import { nextOccurrence } from './next-occurrence.js';
+import { nextOccurrence, occurrenceOn } from './next-occurrence.js';
 
 const next = (time: string, timezone: string, now: string) =>
   nextOccurrence(time, { timezone }, new Date(now)).toISOString();
@@ -39,5 +39,15 @@ describe('nextOccurrence', () => {
     ['03:30', '2027-10-31T01:00:00Z', '2027-11-01T01:30:00.000Z'],
   ])('follows a DST change: %s from %s is %s', (time, now, expected) => {
     expect(next(time, 'Europe/Kyiv', now)).toBe(expected);
+  });
+});
+
+describe('occurrenceOn', () => {
+  it('is the time on that date, passed or not', () => {
+    expect(
+      occurrenceOn('2026-12-09', '18:00:00', {
+        timezone: 'Asia/Kolkata',
+      }).toISOString(),
+    ).toBe('2026-12-09T12:30:00.000Z');
   });
 });

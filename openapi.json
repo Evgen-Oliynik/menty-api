@@ -138,10 +138,244 @@
         ],
         "type": "object"
       },
-      "FeedTodayResponse": {
+      "FeedAuthor": {
+        "properties": {
+          "avatarUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "handle": {
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "handle",
+          "avatarUrl"
+        ],
+        "type": "object"
+      },
+      "FeedBuildingResponse": {
+        "properties": {
+          "retryAfterSec": {
+            "example": 5,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "building"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "retryAfterSec"
+        ],
+        "type": "object"
+      },
+      "FeedCard": {
+        "properties": {
+          "author": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedAuthor"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "canonicalUrl": {
+            "type": "string"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "read",
+              "watch",
+              "listen"
+            ],
+            "type": "string"
+          },
+          "fullText": {
+            "description": "The Reader has the whole article",
+            "type": "boolean"
+          },
+          "imageUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "lengthSec": {
+            "description": "Reading time or duration, in seconds",
+            "nullable": true,
+            "type": "integer"
+          },
+          "playerKind": {
+            "enum": [
+              "reader",
+              "viewer",
+              "listener",
+              "external"
+            ],
+            "type": "string"
+          },
+          "position": {
+            "description": "0-based",
+            "type": "integer"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "description": "\"Why this\"",
+            "type": "string"
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FeedSource"
+          },
+          "state": {
+            "enum": [
+              "unseen",
+              "seen",
+              "done",
+              "hidden"
+            ],
+            "type": "string"
+          },
+          "summary": {
+            "nullable": true,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "topic": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedTopic"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "position",
+          "format",
+          "playerKind",
+          "title",
+          "summary",
+          "imageUrl",
+          "canonicalUrl",
+          "source",
+          "author",
+          "publishedAt",
+          "lengthSec",
+          "topic",
+          "reason",
+          "state",
+          "saved",
+          "fullText"
+        ],
+        "type": "object"
+      },
+      "FeedReadyResponse": {
+        "properties": {
+          "deliveryTime": {
+            "description": "`HH:MM` in the user's time zone",
+            "example": "18:00",
+            "type": "string"
+          },
+          "items": {
+            "description": "In feed order, hidden items included",
+            "items": {
+              "$ref": "#/components/schemas/FeedCard"
+            },
+            "type": "array"
+          },
+          "localDate": {
+            "description": "Today in the user's time zone",
+            "example": "2026-10-16",
+            "format": "date",
+            "type": "string"
+          },
+          "nextDeliversAt": {
+            "description": "When tomorrow's feed is due",
+            "example": "2026-10-17T15:00:00.000Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ready"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "localDate",
+          "deliveryTime",
+          "nextDeliversAt",
+          "items"
+        ],
+        "type": "object"
+      },
+      "FeedSource": {
+        "properties": {
+          "iconUrl": {
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "key": {
+            "example": "the-verge",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "iconUrl"
+        ],
+        "type": "object"
+      },
+      "FeedTopic": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "type": "object"
+      },
+      "FeedWaitingResponse": {
         "properties": {
           "deliversAt": {
-            "description": "The next time the clock reads `deliveryTime`",
+            "description": "When today's feed is due",
             "example": "2026-10-16T15:00:00.000Z",
             "format": "date-time",
             "type": "string"
@@ -784,7 +1018,25 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FeedTodayResponse"
+                  "discriminator": {
+                    "mapping": {
+                      "building": "#/components/schemas/FeedBuildingResponse",
+                      "ready": "#/components/schemas/FeedReadyResponse",
+                      "waiting": "#/components/schemas/FeedWaitingResponse"
+                    },
+                    "propertyName": "status"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/FeedWaitingResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FeedBuildingResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FeedReadyResponse"
+                    }
+                  ]
                 }
               }
             },
