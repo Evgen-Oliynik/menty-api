@@ -30,6 +30,10 @@ Schema files are in `src/db/schema/`, one per ERD group, re-exported from its
 
 ## Run
 
+From an empty database to a real feed in the app, with job failures and
+`pnpm feed:build` (rebuilds one user's feed and prints scores and reasons):
+[Running the app by hand](../docs/on-demand/testing.md#running-the-app-by-hand).
+
 ```sh
 pnpm start:dev                    # watch mode
 pnpm build && pnpm start:prod     # compiled
@@ -187,8 +191,8 @@ the answers. Until every key is answered it is `422 onboarding_incomplete`.
 ## Feed
 
 Every feed endpoint is `403 onboarding_required` until onboarding is complete
-(`src/feed/onboarding-completed.guard.ts`). No feed is built yet:
-`GET /feed/today` answers `waiting`, with the time the next one is due.
+(`src/feed/onboarding-completed.guard.ts`). `GET /feed/today` builds today's
+feed when it is due; before that it answers `building` or `waiting`.
 
 ## Embeddings
 
