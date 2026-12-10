@@ -371,19 +371,39 @@ describe('card actions', () => {
     expect(await itemsOf(itemIds[0])).toMatchObject([{ state: 'unseen' }]);
   });
 
+  const rebuild = (userId: string) =>
+    app
+      .get(FeedBuilder)
+      .build(
+        userId,
+        localDate({ timezone: ZONE }, new Date()),
+        'topics_changed',
+      );
+
+  it('takes actions on seen and saved items after a rebuild', async () => {
+    const session = await withFeed();
+    const [looked, kept] = itemIds;
+    await seen(session, [looked]).expect(204);
+    await act(session, 'put', kept, 'saved');
+
+    await rebuild(session.user.id);
+
+    expect(await act(session, 'put', looked, 'done')).toMatchObject({
+      state: 'done',
+    });
+    expect(await act(session, 'delete', kept, 'saved')).toMatchObject({
+      saved: false,
+      state: 'unseen',
+    });
+  });
+
   it('keeps working after a rebuild', async () => {
     const session = await withFeed();
     const [finished, hidden] = itemIds;
     await act(session, 'put', finished, 'done');
     await act(session, 'put', hidden, 'hidden');
 
-    await app
-      .get(FeedBuilder)
-      .build(
-        session.user.id,
-        localDate({ timezone: ZONE }, new Date()),
-        'topics_changed',
-      );
+    await rebuild(session.user.id);
 
     expect((await ready(session)).items).toMatchObject([
       { contentItemId: finished, state: 'done' },

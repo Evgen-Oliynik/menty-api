@@ -290,7 +290,7 @@ describe('FeedBuilder', () => {
 
     expect(second).toMatchObject({ version: 2, trigger: 'topics_changed' });
     const items = await itemsOf(second.id);
-    // Done first in their old order, then hidden, then the one slot left.
+    // Done in their old order, then hidden, then the one slot left.
     expect(items.map((i) => [i.contentItemId, i.state])).toEqual([
       [c, 'done'],
       [d, 'done'],
@@ -307,6 +307,40 @@ describe('FeedBuilder', () => {
     expect(await activeFeeds(userId)).toEqual([second]);
     const [old] = await db.select().from(feeds).where(eq(feeds.id, first.id));
     expect(old.supersededAt).not.toBeNull();
+  });
+
+  it('keeps seen and saved items on a rebuild', async () => {
+    const topic = await makeTopic('sleep');
+    const userId = await makeUser([topic], 5);
+    const someoneElse = await makeUser([]);
+    const ids: string[] = [];
+    for (let i = 1; i <= 5; i++) {
+      ids.push(await makeItem(topic, { publishedAt: daysAgo(i) }));
+    }
+    const [a, b, c, d, e] = ids;
+    const first = await builder.build(userId, DATE, 'scheduled');
+    const at = daysAgo(0.01);
+    await mark(first.id, a, { state: 'hidden', hiddenAt: at });
+    await mark(first.id, c, { state: 'seen', seenAt: at });
+    await mark(first.id, d, { state: 'done', seenAt: at, doneAt: at });
+    await db.insert(savedItems).values([
+      { userId, contentItemId: e },
+      // Someone else's save keeps nothing here.
+      { userId: someoneElse, contentItemId: b },
+    ]);
+    const fresh = await makeItem(topic, { publishedAt: daysAgo(0.1) });
+
+    const second = await builder.build(userId, DATE, 'topics_changed');
+
+    const items = await itemsOf(second.id);
+    expect(items.map((i) => [i.contentItemId, i.state])).toEqual([
+      [c, 'seen'],
+      [d, 'done'],
+      [e, 'unseen'],
+      [a, 'hidden'],
+      [fresh, 'unseen'],
+    ]);
+    expect(items[0].seenAt).toEqual(at);
   });
 
   it('makes one active feed from two concurrent builds', async () => {

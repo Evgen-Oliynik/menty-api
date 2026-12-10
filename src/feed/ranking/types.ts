@@ -45,7 +45,7 @@ export interface Profile {
   hardest: Hardest | 'not_sure' | null;
 }
 
-/** An item already in the feed before ranking: a rebuild's done and hidden ones. */
+/** An item already in the feed before ranking: the ones a rebuild keeps. */
 export interface PlacedItem {
   sourceId: string;
   format: Format;

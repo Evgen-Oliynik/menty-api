@@ -65,7 +65,7 @@ export class FeedBuilder {
 
   /**
    * Writes the next version of the user's feed for `localDate`. A rebuild
-   * supersedes the previous version and keeps its done and hidden items.
+   * supersedes the previous version and keeps the items `keptItems` names.
    * With `onlyIfMissing` an active feed for the day is returned instead, so
    * concurrent callers get one feed.
    */
@@ -88,7 +88,9 @@ export class FeedBuilder {
       if (onlyIfMissing && previous && previous.supersededAt === null) {
         return previous;
       }
-      const kept = previous ? await this.keptItems(tx, previous.id) : [];
+      const kept = previous
+        ? await this.keptItems(tx, userId, previous.id)
+        : [];
 
       const profile = await this.profile(tx, userId, now);
       const candidates = await this.candidates(
@@ -98,11 +100,11 @@ export class FeedBuilder {
         kept.flatMap((k) => k.item.contentItemId ?? []),
         now,
       );
-      // The format run looks at the last placed ones: the done items, which
-      // the user sees right above the new ones, so they go last.
+      // The format run looks at the last placed ones: those the user sees right
+      // above the new ones, so the hidden ones go first.
       const placed = [
         ...kept.filter((k) => k.item.state === 'hidden'),
-        ...kept.filter((k) => k.item.state === 'done'),
+        ...kept.filter((k) => k.item.state !== 'hidden'),
       ].flatMap(({ sourceId, format }) =>
         sourceId && format ? [{ sourceId, format }] : [],
       );
@@ -150,8 +152,11 @@ export class FeedBuilder {
     });
   }
 
-  /** The previous version's done items, then its hidden ones, in their order. */
-  private async keptItems(tx: Tx, feedId: string) {
+  /**
+   * FR-15 (amended): the previous version's items the user has seen, finished,
+   * hidden or saved. The hidden ones come last; each group keeps its order.
+   */
+  private async keptItems(tx: Tx, userId: string, feedId: string) {
     const rows = await tx
       .select({
         item: getTableColumns(feedItems),
@@ -163,12 +168,21 @@ export class FeedBuilder {
       .where(
         and(
           eq(feedItems.feedId, feedId),
-          inArray(feedItems.state, ['done', 'hidden']),
+          or(
+            ne(feedItems.state, 'unseen'),
+            inArray(
+              feedItems.contentItemId,
+              tx
+                .select({ id: savedItems.contentItemId })
+                .from(savedItems)
+                .where(eq(savedItems.userId, userId)),
+            ),
+          ),
         ),
       )
       .orderBy(asc(feedItems.position));
     return [
-      ...rows.filter((r) => r.item.state === 'done'),
+      ...rows.filter((r) => r.item.state !== 'hidden'),
       ...rows.filter((r) => r.item.state === 'hidden'),
     ];
   }
