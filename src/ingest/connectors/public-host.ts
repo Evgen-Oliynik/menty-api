@@ -46,9 +46,9 @@ export function isPrivateIp(ip: string): boolean {
 }
 
 /**
- * Refuses anything but http(s) to a public host. The name is resolved here and
- * again by the HTTP client, so a DNS answer that changes in between is not
- * caught.
+ * Refuses anything but http(s) to a public host. This is an early check: the
+ * name is resolved again when the HTTP client connects, and `FetchHttpClient`'s
+ * `connect.lookup` enforces the rule there.
  */
 export async function assertPublicUrl(
   raw: string,

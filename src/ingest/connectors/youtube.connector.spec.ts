@@ -139,7 +139,7 @@ describe('YoutubeConnector', () => {
       '2026-12-02T12:00:00.000Z',
     );
     expect(http.urls[1].searchParams.get('id')).toBe('vid-long,vid-short');
-    expect(quota.costs).toEqual([100, 1]);
+    expect(quota.costs).toEqual([101]);
     expect(result.items.length).toBeGreaterThan(0);
   });
 
@@ -160,6 +160,16 @@ describe('YoutubeConnector', () => {
     expect(result).toEqual({ status: 'ok', items: [] });
     expect(http.urls).toEqual([]);
     expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it('spends nothing on a search when only 100 units are left', async () => {
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const http = new FakeHttp();
+    const quota = new FakeQuota(100);
+    const result = await connector(quota, http).fetch({ locator: 'search:x' });
+    expect(result).toEqual({ status: 'ok', items: [] });
+    expect(http.urls).toEqual([]);
+    expect(quota.costs).toEqual([]);
   });
 
   it('ends ok with a warning when videos.list is refused', async () => {

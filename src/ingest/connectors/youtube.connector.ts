@@ -128,11 +128,15 @@ export class YoutubeConnector extends Connector {
       );
     }
     try {
-      const ids =
+      // A search has already reserved the cost of its `videos.list`.
+      const [ids, detailsCost] =
         kind === 'channel'
-          ? await this.uploads(value)
-          : await this.search(value, feed.language);
-      return { status: 'ok', items: await this.details(ids, feed.language) };
+          ? [await this.uploads(value), LIST_COST]
+          : [await this.search(value, feed.language), 0];
+      return {
+        status: 'ok',
+        items: await this.details(ids, detailsCost, feed.language),
+      };
     } catch (error) {
       if (!(error instanceof QuotaSpent)) throw error;
       this.logger.warn(
@@ -172,16 +176,18 @@ export class YoutubeConnector extends Connector {
       maxResults: String(MAX_RESULTS),
     };
     if (language) params.relevanceLanguage = language;
-    const json = await this.call('search', SEARCH_COST, params);
+    // Both calls or neither: a search without its details is wasted units.
+    const json = await this.call('search', SEARCH_COST + LIST_COST, params);
     return arr(json.items).flatMap((i) => str(obj(obj(i).id).videoId) ?? []);
   }
 
   private async details(
     ids: string[],
+    cost: number,
     language: string | null | undefined,
   ): Promise<NormalizedItem[]> {
     if (ids.length === 0) return [];
-    const json = await this.call('videos', LIST_COST, {
+    const json = await this.call('videos', cost, {
       part: 'snippet,contentDetails,liveStreamingDetails',
       id: ids.join(','),
       maxResults: String(MAX_RESULTS),
@@ -189,13 +195,16 @@ export class YoutubeConnector extends Connector {
     return arr(json.items).flatMap((v) => mapVideo(obj(v), language) ?? []);
   }
 
-  /** Reserves `cost` first, then calls; the key never reaches an error. */
+  /**
+   * Reserves `cost` (0: already reserved) first, then calls; the key never
+   * reaches an error.
+   */
   private async call(
     endpoint: string,
     cost: number,
     params: Record<string, string>,
   ): Promise<Json> {
-    if (!(await this.quota.reserve(YOUTUBE_PROVIDER, cost))) {
+    if (cost > 0 && !(await this.quota.reserve(YOUTUBE_PROVIDER, cost))) {
       throw new QuotaSpent();
     }
     const url = new URL(`${API}/${endpoint}`);
