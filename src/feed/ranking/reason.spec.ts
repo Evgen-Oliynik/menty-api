@@ -20,6 +20,7 @@ const ranked = (
   },
   score: 0,
   terms: { topicMatch: 0, freshness: 0, similarity: 0, formatBoost: 0 },
+  topicId: null,
   followedMatch:
     followedTopic === null ? null : { topicId: 't', topicName: followedTopic },
 });

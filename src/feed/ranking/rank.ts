@@ -1,5 +1,5 @@
 import type { RankingConfig } from './config.js';
-import type { Candidate, Profile, RankedItem } from './types.js';
+import type { Candidate, PlacedItem, Profile, RankedItem } from './types.js';
 
 const HOUR_MS = 3_600_000;
 
@@ -19,8 +19,13 @@ const topicMatch = (
   c: Candidate,
   p: Profile,
   cfg: RankingConfig,
-): { value: number; followed: RankedItem['followedMatch'] } => {
+): {
+  value: number;
+  topicId: string | null;
+  followed: RankedItem['followedMatch'];
+} => {
   let value = 0;
+  let topicId: string | null = null;
   let followed: RankedItem['followedMatch'] = null;
   let followedValue = 0;
   for (const link of c.links) {
@@ -35,14 +40,17 @@ const topicMatch = (
               : 0;
       if (factor === 0) continue;
       const v = factor * f.weight * link.score;
-      value = Math.max(value, v);
+      if (v > value) {
+        value = v;
+        topicId = link.topicId;
+      }
       if (f.topicId === link.topicId && v > followedValue) {
         followedValue = v;
         followed = { topicId: link.topicId, topicName: link.topicName };
       }
     }
   }
-  return { value, followed };
+  return { value, topicId, followed };
 };
 
 const freshness = (c: Candidate, now: Date, cfg: RankingConfig): number => {
@@ -83,6 +91,7 @@ export const score = (
       w.similarity * terms.similarity +
       w.formatBoost * terms.formatBoost,
     terms,
+    topicId: match.topicId,
     followedMatch: match.followed,
   };
 };
@@ -102,27 +111,33 @@ const byRank = (a: RankedItem, b: RankedItem): number => {
 
 /**
  * Scores the candidates and picks the feed (FR-21, FR-22). Pure: no database,
- * no clock (`profile.now`).
+ * no clock (`profile.now`). `placed` items already take their share of the
+ * limit, the source cap and the format run; only the new picks are returned.
  */
 export const rank = (
   candidates: readonly Candidate[],
   profile: Profile,
   cfg: RankingConfig,
+  placed: readonly PlacedItem[] = [],
 ): RankedItem[] => {
   let remaining = candidates.map((c) => score(c, profile, cfg)).sort(byRank);
   const picked: RankedItem[] = [];
   const perSource = new Map<string, number>();
+  const run: PlacedItem[] = [...placed];
+  for (const { sourceId } of placed) {
+    perSource.set(sourceId, (perSource.get(sourceId) ?? 0) + 1);
+  }
 
-  while (picked.length < profile.itemLimit) {
+  while (run.length < profile.itemLimit) {
     // An item whose source is full can never come back.
     remaining = remaining.filter(
       (r) => (perSource.get(r.candidate.sourceId) ?? 0) < cfg.maxPerSource,
     );
-    const tail = picked.slice(-cfg.maxFormatRun);
+    const tail = run.slice(-cfg.maxFormatRun);
     const runFormat =
       tail.length === cfg.maxFormatRun &&
-      tail.every((r) => r.candidate.format === tail[0].candidate.format)
-        ? tail[0].candidate.format
+      tail.every((p) => p.format === tail[0].format)
+        ? tail[0].format
         : null;
     const otherFormat =
       runFormat !== null &&
@@ -133,6 +148,7 @@ export const rank = (
     if (index === -1) break;
     const [item] = remaining.splice(index, 1);
     picked.push(item);
+    run.push(item.candidate);
     const id = item.candidate.sourceId;
     perSource.set(id, (perSource.get(id) ?? 0) + 1);
   }

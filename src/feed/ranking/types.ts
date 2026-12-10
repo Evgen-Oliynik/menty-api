@@ -45,6 +45,12 @@ export interface Profile {
   hardest: Hardest | 'not_sure' | null;
 }
 
+/** An item already in the feed before ranking: a rebuild's done and hidden ones. */
+export interface PlacedItem {
+  sourceId: string;
+  format: Format;
+}
+
 export interface RankedItem {
   candidate: Candidate;
   score: number;
@@ -54,6 +60,8 @@ export interface RankedItem {
     similarity: number;
     formatBoost: number;
   };
+  /** The topic of the link behind `topicMatch`: `feed_items.topic_id`. */
+  topicId: string | null;
   /** The best link to a followed topic itself, if any: the `topic` template. */
   followedMatch: { topicId: string; topicName: string } | null;
 }

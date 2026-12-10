@@ -55,6 +55,44 @@ const terms = (c: Candidate, p: Profile = profile()) =>
 const ids = (candidates: Candidate[], p: Profile = profile()): string[] =>
   rank(candidates, p, rankingConfig).map((r) => r.candidate.id);
 
+describe('placed items', () => {
+  it('take their share of the limit, the source cap and the format run', () => {
+    const watch = (id: string) =>
+      item(id, { format: 'watch', publishedAt: hoursAgo(10) });
+    const placed = [
+      { sourceId: 'full', format: 'read' as const },
+      { sourceId: 'full', format: 'read' as const },
+      { sourceId: 'full', format: 'read' as const },
+    ];
+    const picked = rank(
+      [item('a', { sourceId: 'full' }), item('b'), item('c'), watch('w')],
+      profile({ itemLimit: 5 }),
+      rankingConfig,
+      placed,
+    );
+    expect(picked.map((r) => r.candidate.id)).toEqual(['w', 'b']);
+  });
+
+  it('leave no slot when they already fill the limit', () => {
+    const placed = [{ sourceId: 'x', format: 'read' as const }];
+    expect(
+      rank([item('a')], profile({ itemLimit: 1 }), rankingConfig, placed),
+    ).toEqual([]);
+  });
+});
+
+describe('topicId', () => {
+  it('is the topic of the best matching link', () => {
+    const c = item('a', {
+      links: [
+        link({ topicId: 'other', parentId: 'sleep', score: 1 }),
+        link({ score: 0.9 }),
+      ],
+    });
+    expect(score(c, profile(), rankingConfig).topicId).toBe('sleep');
+  });
+});
+
 describe('config', () => {
   // A change to any value below must come with a new ALGORITHM_VERSION.
   it('is pinned to the algorithm version', () => {

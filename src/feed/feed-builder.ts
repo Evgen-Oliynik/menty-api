@@ -1,0 +1,332 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  gte,
+  inArray,
+  isNull,
+  ne,
+  notExists,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
+import { DB, type Db } from '../db/db.module.js';
+import {
+  contentItems,
+  contentItemTopics,
+  feedItems,
+  feeds,
+  feedTrigger,
+  onboardingAnswers,
+  savedItems,
+  sources,
+  topics,
+  userSettings,
+  userTopics,
+} from '../db/schema/index.js';
+import type { Answers } from '../onboarding/answers.js';
+import {
+  ALGORITHM_VERSION,
+  rank,
+  rankingConfig,
+  reasons,
+  type Candidate,
+  type CandidateLink,
+  type FollowedTopic,
+  type Profile,
+} from './ranking/index.js';
+
+export type FeedTrigger = (typeof feedTrigger.enumValues)[number];
+export type Feed = typeof feeds.$inferSelect;
+
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+const DAY_MS = 86_400_000;
+
+@Injectable()
+export class FeedBuilder {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  /**
+   * Writes the next version of the user's feed for `localDate`. A rebuild
+   * supersedes the previous version and keeps its done and hidden items.
+   */
+  build(
+    userId: string,
+    localDate: string,
+    trigger: FeedTrigger,
+  ): Promise<Feed> {
+    return this.db.transaction(async (tx) => {
+      // One build per user at a time: the next one sees what this one wrote.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`feed:${userId}`}, 0))`,
+      );
+      const now = new Date();
+      const [previous] = await tx
+        .select({ id: feeds.id, version: feeds.version })
+        .from(feeds)
+        .where(and(eq(feeds.userId, userId), eq(feeds.localDate, localDate)))
+        .orderBy(desc(feeds.version))
+        .limit(1);
+      const kept = previous ? await this.keptItems(tx, previous.id) : [];
+
+      const profile = await this.profile(tx, userId, now);
+      const candidates = await this.candidates(
+        tx,
+        userId,
+        profile.followed,
+        kept.flatMap((k) => k.item.contentItemId ?? []),
+        now,
+      );
+      // The format run looks at the last placed ones: the done items, which
+      // the user sees right above the new ones, so they go last.
+      const placed = [
+        ...kept.filter((k) => k.item.state === 'hidden'),
+        ...kept.filter((k) => k.item.state === 'done'),
+      ].flatMap(({ sourceId, format }) =>
+        sourceId && format ? [{ sourceId, format }] : [],
+      );
+      const ranked = rank(candidates, profile, rankingConfig, placed);
+      const why = reasons(ranked, profile);
+
+      if (previous) {
+        await tx
+          .update(feeds)
+          .set({ supersededAt: now })
+          .where(and(eq(feeds.id, previous.id), isNull(feeds.supersededAt)));
+      }
+      const [feed] = await tx
+        .insert(feeds)
+        .values({
+          userId,
+          localDate,
+          version: (previous?.version ?? 0) + 1,
+          trigger,
+          status: 'ready',
+          itemLimit: profile.itemLimit,
+          topicsSnapshot: profile.followed.map((f) => f.topicId),
+          algorithmVersion: ALGORITHM_VERSION,
+          generatedAt: now,
+        })
+        .returning();
+
+      const rows = [
+        ...kept.map(({ item }) => item),
+        ...ranked.map((r, i) => ({
+          kind: 'content' as const,
+          contentItemId: r.candidate.id,
+          topicId: r.topicId,
+          reason: why[i],
+          score: r.score,
+        })),
+      ].map((row, position) => ({
+        ...row,
+        id: undefined,
+        feedId: feed.id,
+        position,
+      }));
+      if (rows.length > 0) await tx.insert(feedItems).values(rows);
+      return feed;
+    });
+  }
+
+  /** The previous version's done items, then its hidden ones, in their order. */
+  private async keptItems(tx: Tx, feedId: string) {
+    const rows = await tx
+      .select({
+        item: getTableColumns(feedItems),
+        sourceId: contentItems.sourceId,
+        format: contentItems.format,
+      })
+      .from(feedItems)
+      .leftJoin(contentItems, eq(contentItems.id, feedItems.contentItemId))
+      .where(
+        and(
+          eq(feedItems.feedId, feedId),
+          inArray(feedItems.state, ['done', 'hidden']),
+        ),
+      )
+      .orderBy(asc(feedItems.position));
+    return [
+      ...rows.filter((r) => r.item.state === 'done'),
+      ...rows.filter((r) => r.item.state === 'hidden'),
+    ];
+  }
+
+  private async profile(tx: Tx, userId: string, now: Date): Promise<Profile> {
+    const [settings] = await tx
+      .select({
+        itemLimit: userSettings.feedMaxItems,
+        preferredFormats: userSettings.preferredFormats,
+      })
+      .from(userSettings)
+      .where(eq(userSettings.userId, userId));
+    const followed = await tx
+      .select({
+        topicId: topics.id,
+        parentId: topics.parentId,
+        weight: userTopics.weight,
+        embedding: topics.embedding,
+      })
+      .from(userTopics)
+      .innerJoin(topics, eq(topics.id, userTopics.topicId))
+      .where(and(eq(userTopics.userId, userId), eq(topics.isActive, true)))
+      .orderBy(asc(topics.id));
+    const [q5] = await tx
+      .select({ answer: onboardingAnswers.answer })
+      .from(onboardingAnswers)
+      .where(
+        and(
+          eq(onboardingAnswers.userId, userId),
+          eq(onboardingAnswers.questionKey, 'q5_hardest'),
+        ),
+      );
+    return {
+      now,
+      ...settings,
+      followed,
+      // Only `saveAnswer` writes answers, after validating them.
+      hardest: (q5?.answer as Answers['q5_hardest'])?.time ?? null,
+    };
+  }
+
+  /** FR-20: what may enter the feed, with its links to the related topics. */
+  private async candidates(
+    tx: Tx,
+    userId: string,
+    followed: readonly FollowedTopic[],
+    keptIds: string[],
+    now: Date,
+  ): Promise<Candidate[]> {
+    const ids = followed.map((f) => f.topicId);
+    const parentIds = followed.flatMap((f) => f.parentId ?? []);
+    // The followed topics, their subtopics and their parents.
+    const related = await tx
+      .select({ id: topics.id })
+      .from(topics)
+      .where(
+        and(
+          eq(topics.isActive, true),
+          or(
+            inArray(topics.id, ids),
+            inArray(topics.parentId, ids),
+            inArray(topics.id, parentIds),
+          ),
+        ),
+      );
+    const relatedIds = related.map((t) => t.id);
+
+    const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS);
+    const { candidateWindowDays, excludeInteractedDays } = rankingConfig;
+    const since = daysAgo(excludeInteractedDays);
+    const inWindow = (['read', 'watch', 'listen'] as const).map((format) => {
+      const from = daysAgo(candidateWindowDays[format]);
+      return and(
+        eq(contentItems.format, format),
+        or(
+          gte(contentItems.publishedAt, from),
+          and(
+            isNull(contentItems.publishedAt),
+            gte(contentItems.firstSeenAt, from),
+          ),
+        ),
+      );
+    });
+
+    const items = await tx
+      .select({
+        id: contentItems.id,
+        sourceId: contentItems.sourceId,
+        sourceName: sources.name,
+        format: contentItems.format,
+        publishedAt: contentItems.publishedAt,
+        firstSeenAt: contentItems.firstSeenAt,
+        durationSec: contentItems.durationSec,
+        readingTimeSec: contentItems.readingTimeSec,
+        embedding: contentItems.embedding,
+      })
+      .from(contentItems)
+      .innerJoin(sources, eq(sources.id, contentItems.sourceId))
+      .where(
+        and(
+          eq(contentItems.status, 'ready'),
+          eq(sources.isActive, true),
+          or(...inWindow),
+          notInArray(contentItems.id, keptIds),
+          exists(
+            tx
+              .select({ one: sql`1` })
+              .from(contentItemTopics)
+              .where(
+                and(
+                  eq(contentItemTopics.contentItemId, contentItems.id),
+                  inArray(contentItemTopics.topicId, relatedIds),
+                ),
+              ),
+          ),
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(feedItems)
+              .innerJoin(feeds, eq(feeds.id, feedItems.feedId))
+              .where(
+                and(
+                  eq(feeds.userId, userId),
+                  eq(feedItems.contentItemId, contentItems.id),
+                  ne(feedItems.state, 'unseen'),
+                  or(
+                    gte(feedItems.seenAt, since),
+                    gte(feedItems.doneAt, since),
+                    gte(feedItems.hiddenAt, since),
+                  ),
+                ),
+              ),
+          ),
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(savedItems)
+              .where(
+                and(
+                  eq(savedItems.userId, userId),
+                  eq(savedItems.contentItemId, contentItems.id),
+                ),
+              ),
+          ),
+        ),
+      );
+    if (items.length === 0) return [];
+
+    const rows = await tx
+      .select({
+        itemId: contentItemTopics.contentItemId,
+        topicId: contentItemTopics.topicId,
+        parentId: topics.parentId,
+        topicName: topics.name,
+        score: contentItemTopics.score,
+      })
+      .from(contentItemTopics)
+      .innerJoin(topics, eq(topics.id, contentItemTopics.topicId))
+      .where(
+        and(
+          inArray(
+            contentItemTopics.contentItemId,
+            items.map((i) => i.id),
+          ),
+          inArray(contentItemTopics.topicId, relatedIds),
+        ),
+      );
+    const links = new Map<string, CandidateLink[]>();
+    for (const { itemId, ...link } of rows) {
+      const list = links.get(itemId);
+      if (list) list.push(link);
+      else links.set(itemId, [link]);
+    }
+    return items.map((item) => ({ ...item, links: links.get(item.id) ?? [] }));
+  }
+}
