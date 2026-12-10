@@ -2,7 +2,10 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { eq } from 'drizzle-orm';
 import { AppModule } from '../../src/app.module.js';
-import { ContentProcessService } from '../../src/content/content-process.service.js';
+import {
+  ContentProcessService,
+  PAGE_HTTP,
+} from '../../src/content/content-process.service.js';
 import { DB, type Db } from '../../src/db/db.module.js';
 import {
   contentBodies,
@@ -12,6 +15,7 @@ import {
   topics,
 } from '../../src/db/schema/index.js';
 import { EmbeddingService } from '../../src/embedding/embedding.service.js';
+import type { HttpResponse } from '../../src/ingest/connectors/http-client.js';
 import { JobQueue } from '../../src/jobs/job-queue.js';
 
 /** `a` with `weight` of `b` mixed in, as a unit vector: its cosine to `a` falls as `weight` grows. */
@@ -29,6 +33,17 @@ describe('content.process', () => {
   let sourceId: string;
   let tag: string;
   let count = 0;
+  /** What the next page fetch does. */
+  let page: () => Promise<HttpResponse>;
+
+  const answer = (status: number, body = '') => {
+    page = () =>
+      Promise.resolve({
+        status,
+        headers: { 'content-type': 'text/html' },
+        body,
+      });
+  };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -38,6 +53,8 @@ describe('content.process', () => {
         schedule: () => Promise.resolve(),
         work: () => Promise.resolve(),
       })
+      .overrideProvider(PAGE_HTTP)
+      .useValue({ get: () => page() })
       .compile();
     app = moduleRef.createNestApplication();
     await app.init();
@@ -196,6 +213,67 @@ describe('content.process', () => {
     expect(links).toEqual([
       expect.objectContaining({ topicId: bound.id, method: 'feed_binding' }),
     ]);
+  });
+
+  // A public IP literal: the address check passes without a DNS lookup.
+  const makePageItem = async () => {
+    const item = await makeItem('Deep sea fish', 'Glowing animals below', {
+      canonicalUrl: `http://93.184.215.14/${tag}`,
+      extractionStatus: 'pending',
+    });
+    await makeTopic(
+      'oceans',
+      await itemVector('Deep sea fish', 'Glowing animals below'),
+    );
+    return item;
+  };
+
+  it('rethrows a 503 and leaves the item to be retried', async () => {
+    const item = await makePageItem();
+    answer(503);
+
+    await expect(service.process(item.id)).rejects.toThrow('503');
+
+    const { item: after } = await reload(item.id);
+    expect(after.status).toBe('pending');
+    expect(after.extractionStatus).toBe('pending');
+  });
+
+  it('fails extraction on a 404 and goes on with the excerpt', async () => {
+    const item = await makePageItem();
+    answer(404);
+
+    await service.process(item.id);
+
+    const { item: done } = await reload(item.id);
+    expect(done.extractionStatus).toBe('failed');
+    expect(done.status).toBe('ready');
+  });
+
+  it('on the last attempt, a timeout fails extraction and the item is ready', async () => {
+    const item = await makePageItem();
+    page = () => Promise.reject(new DOMException('timed out', 'TimeoutError'));
+
+    await expect(service.process(item.id)).rejects.toThrow('timed out');
+    await service.process(item.id, { lastAttempt: true });
+
+    const { item: done } = await reload(item.id);
+    expect(done.extractionStatus).toBe('failed');
+    expect(done.status).toBe('ready');
+  });
+
+  it('fails extraction of a short article without a retry', async () => {
+    const item = await makePageItem();
+    answer(
+      200,
+      '<html><body><article><p>Too short.</p></article></body></html>',
+    );
+
+    await service.process(item.id);
+
+    const { item: done } = await reload(item.id);
+    expect(done.extractionStatus).toBe('failed');
+    expect(done.status).toBe('ready');
   });
 
   it('rejects the item and logs the error when told the last attempt failed', async () => {

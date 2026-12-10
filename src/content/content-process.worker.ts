@@ -17,7 +17,7 @@ export class ContentProcessWorker implements OnModuleInit {
       { concurrency: 2 },
       async (data, { lastAttempt }) => {
         try {
-          await this.service.process(data.contentItemId);
+          await this.service.process(data.contentItemId, { lastAttempt });
         } catch (error) {
           if (!lastAttempt) throw error;
           await this.service.reject(data.contentItemId, error);

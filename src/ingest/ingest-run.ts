@@ -65,7 +65,8 @@ export async function runIngest(options: IngestRunOptions): Promise<void> {
     const ids = queue.take();
     for (const id of ids) {
       try {
-        await content.process(id);
+        // The run is the item's only attempt: no job will retry it.
+        await content.process(id, { lastAttempt: true });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         print(`Processing of ${id} failed: ${message}`);

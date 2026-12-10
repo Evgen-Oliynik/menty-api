@@ -16,7 +16,7 @@ import {
   MIN_WORDS,
   readingTimeSec,
 } from './extract.js';
-import { fetchPage } from './fetch-page.js';
+import { fetchPage, isTransientFetchError } from './fetch-page.js';
 import {
   FetchHttpClient,
   type HttpClient,
@@ -50,9 +50,14 @@ export class ContentProcessService {
 
   /**
    * Extracts the item's article, embeds it, links its topics and leaves it
-   * `ready` or `rejected`. Throws on a processing error, for the queue to retry.
+   * `ready` or `rejected`. Throws on a processing error, for the queue to retry;
+   * a transient page fetch error is one, except on the `lastAttempt`, when the
+   * item goes on with its excerpt.
    */
-  async process(contentItemId: string): Promise<void> {
+  async process(
+    contentItemId: string,
+    { lastAttempt = false }: { lastAttempt?: boolean } = {},
+  ): Promise<void> {
     const [item] = await this.db
       .select()
       .from(contentItems)
@@ -66,7 +71,7 @@ export class ContentProcessService {
       await this.setStatus(item.id, 'rejected');
       return;
     }
-    await this.extract(item);
+    await this.extract(item, lastAttempt);
     await this.embedAndLink(item);
   }
 
@@ -136,8 +141,16 @@ export class ContentProcessService {
     await this.setStatus(item.id, linked > 0 ? 'ready' : 'rejected');
   }
 
+  private warnExtraction(id: string, error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error);
+    this.logger.warn(`Extraction of ${id} failed: ${message}`);
+  }
+
   /** Extracts the item's article, or sizes the reading time of one that may not be fetched. */
-  private async extract(item: typeof contentItems.$inferSelect): Promise<void> {
+  private async extract(
+    item: typeof contentItems.$inferSelect,
+    lastAttempt: boolean,
+  ): Promise<void> {
     if (item.extractionStatus === 'not_allowed') {
       const words = countWords(item.summary ?? '');
       await this.db
@@ -150,13 +163,18 @@ export class ContentProcessService {
     }
     if (item.extractionStatus !== 'pending') return;
 
+    let page: Awaited<ReturnType<typeof fetchPage>> | null = null;
+    try {
+      page = await fetchPage(item.canonicalUrl, this.http);
+    } catch (error) {
+      if (!lastAttempt && isTransientFetchError(error)) throw error;
+      this.warnExtraction(item.id, error);
+    }
     let extracted: ReturnType<typeof extractArticle> = null;
     try {
-      const page = await fetchPage(item.canonicalUrl, this.http);
-      extracted = extractArticle(page.html, page.url);
+      if (page) extracted = extractArticle(page.html, page.url);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(`Extraction of ${item.id} failed: ${message}`);
+      this.warnExtraction(item.id, error);
     }
     if (!extracted || extracted.wordCount < MIN_WORDS) {
       await this.db
