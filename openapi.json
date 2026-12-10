@@ -111,6 +111,95 @@
         ],
         "type": "object"
       },
+      "ContentResponse": {
+        "properties": {
+          "author": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedAuthor"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "blocks": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "heading": "#/components/schemas/ReaderHeadingBlock",
+                  "image": "#/components/schemas/ReaderImageBlock",
+                  "list": "#/components/schemas/ReaderListBlock",
+                  "paragraph": "#/components/schemas/ReaderParagraphBlock",
+                  "quote": "#/components/schemas/ReaderQuoteBlock"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ReaderHeadingBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ReaderParagraphBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ReaderQuoteBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ReaderListBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ReaderImageBlock"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "canonicalUrl": {
+            "type": "string"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "fullText": {
+            "description": "`blocks` are the whole article, not just its excerpt",
+            "type": "boolean"
+          },
+          "imageUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "lengthSec": {
+            "description": "Reading time or duration, in seconds",
+            "nullable": true,
+            "type": "integer"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FeedSource"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "title",
+          "imageUrl",
+          "canonicalUrl",
+          "source",
+          "author",
+          "publishedAt",
+          "lengthSec",
+          "fullText",
+          "blocks"
+        ],
+        "type": "object"
+      },
       "ErrorResponse": {
         "properties": {
           "code": {
@@ -764,6 +853,152 @@
         ],
         "type": "object"
       },
+      "ReaderHeadingBlock": {
+        "properties": {
+          "level": {
+            "enum": [
+              2,
+              3
+            ],
+            "type": "number"
+          },
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/ReaderSpan"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "heading"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "level",
+          "spans"
+        ],
+        "type": "object"
+      },
+      "ReaderImageBlock": {
+        "properties": {
+          "alt": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "image"
+            ],
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "url"
+        ],
+        "type": "object"
+      },
+      "ReaderListBlock": {
+        "properties": {
+          "items": {
+            "description": "The spans of each item",
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/ReaderSpan"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "ordered": {
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "list"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "ordered",
+          "items"
+        ],
+        "type": "object"
+      },
+      "ReaderParagraphBlock": {
+        "properties": {
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/ReaderSpan"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "paragraph"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "spans"
+        ],
+        "type": "object"
+      },
+      "ReaderQuoteBlock": {
+        "properties": {
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/ReaderSpan"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "quote"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "spans"
+        ],
+        "type": "object"
+      },
+      "ReaderSpan": {
+        "properties": {
+          "bold": {
+            "type": "boolean"
+          },
+          "href": {
+            "description": "The span is a link to here",
+            "type": "string"
+          },
+          "italic": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "RefreshRequest": {
         "properties": {
           "refreshToken": {
@@ -815,11 +1050,22 @@
               30
             ],
             "type": "number"
+          },
+          "readerTextScale": {
+            "description": "The Reader's text size",
+            "enum": [
+              0.875,
+              1,
+              1.125,
+              1.25
+            ],
+            "type": "number"
           }
         },
         "required": [
           "feedMinutes",
           "deliveryTime",
+          "readerTextScale",
           "answersSummary"
         ],
         "type": "object"
@@ -929,6 +1175,15 @@
               30
             ],
             "type": "number"
+          },
+          "readerTextScale": {
+            "enum": [
+              0.875,
+              1,
+              1.125,
+              1.25
+            ],
+            "type": "number"
           }
         },
         "type": "object"
@@ -1022,6 +1277,46 @@
         },
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/content/{contentItemId}": {
+      "get": {
+        "operationId": "ContentController_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentItemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Content"
         ]
       }
     },

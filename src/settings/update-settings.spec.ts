@@ -13,6 +13,10 @@ describe('updateSettingsSchema', () => {
     { deliveryTime: '19:30' },
     { deliveryTime: '23:55' },
     { feedMinutes: 5, deliveryTime: '07:45' },
+    { readerTextScale: 0.875 },
+    { readerTextScale: 1 },
+    { readerTextScale: 1.125 },
+    { readerTextScale: 1.25 },
   ])('accepts %o', (body) => {
     expect(accepts(body)).toBe(true);
   });
@@ -33,6 +37,9 @@ describe('updateSettingsSchema', () => {
     { deliveryTime: 700 },
     { deliveryTime: null },
     { feedMinutes: 15, extra: true },
+    { readerTextScale: 1.5 },
+    { readerTextScale: '1' },
+    { readerTextScale: null },
     [],
     'x',
   ])('rejects %o', (body) => {

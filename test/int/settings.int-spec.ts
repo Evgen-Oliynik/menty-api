@@ -97,6 +97,7 @@ describe('feed settings', () => {
   const initial = {
     feedMinutes: 15,
     deliveryTime: '18:00',
+    readerTextScale: 1,
     answersSummary: { hardest: 'evening', format: 'listen' },
   };
 
@@ -141,6 +142,23 @@ describe('feed settings', () => {
     });
   });
 
+  it.each([0.875, 1.125, 1.25, 1])(
+    'stores the reader text scale %o',
+    async (readerTextScale) => {
+      const { token, userId } = await onboarded();
+      const changed = { ...initial, readerTextScale };
+
+      const response = await patch(token, { readerTextScale }).expect(200);
+
+      expect(response.body).toEqual(changed);
+      expect((await get(token).expect(200)).body).toEqual(changed);
+      expect(await stored(userId)).toEqual({
+        deliveryTime: '18:00:00',
+        dailySeconds: 900,
+      });
+    },
+  );
+
   it('changes nothing for an empty or missing body', async () => {
     const { token } = await onboarded();
 
@@ -170,6 +188,10 @@ describe('feed settings', () => {
     { deliveryTime: null },
     { feedMinutes: 30, deliveryTime: 'soon' },
     { feedMinutes: 30, extra: true },
+    { readerTextScale: 1.5 },
+    { readerTextScale: '1' },
+    { readerTextScale: null },
+    { feedMinutes: 30, readerTextScale: 0.9 },
   ])('rejects %o with 422 and writes nothing', async (body) => {
     const { token, userId } = await onboarded();
 
@@ -180,6 +202,7 @@ describe('feed settings', () => {
       deliveryTime: '18:00:00',
       dailySeconds: 900,
     });
+    expect((await get(token).expect(200)).body).toEqual(initial);
   });
 
   it('is 409 before onboarding is complete', async () => {

@@ -25,16 +25,17 @@ export class SettingsService {
 
   async update(
     userId: string,
-    { feedMinutes, deliveryTime }: UpdateSettings,
+    { feedMinutes, deliveryTime, readerTextScale }: UpdateSettings,
   ): Promise<SettingsResponse> {
     await this.assertOnboarded(userId);
     // The tables in `OnboardingService.complete`'s order, so the two cannot
     // deadlock.
     await this.db.transaction(async (tx) => {
-      if (deliveryTime !== undefined) {
+      // Drizzle skips an `undefined` column, but not a `set` of nothing else.
+      if (deliveryTime !== undefined || readerTextScale !== undefined) {
         await tx
           .update(userSettings)
-          .set({ feedDeliveryTime: deliveryTime })
+          .set({ feedDeliveryTime: deliveryTime, readerTextScale })
           .where(eq(userSettings.userId, userId));
       }
       if (feedMinutes !== undefined) {
@@ -68,6 +69,7 @@ export class SettingsService {
         .select({
           deliveryTime: userSettings.feedDeliveryTime,
           dailySeconds: usageLimits.dailySeconds,
+          readerTextScale: userSettings.readerTextScale,
         })
         .from(userSettings)
         .innerJoin(usageLimits, feedLimit(userId))
@@ -93,6 +95,9 @@ export class SettingsService {
         60) as SettingsResponse['feedMinutes'],
       // A `time` column reads back as `HH:MM:SS`.
       deliveryTime: settings.deliveryTime.slice(0, 5),
+      // Only the default and `update` write it, both offered sizes.
+      readerTextScale:
+        settings.readerTextScale as SettingsResponse['readerTextScale'],
       answersSummary: {
         hardest: answers.q5_hardest.time,
         format: answers.q6_format.format,
