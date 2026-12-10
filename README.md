@@ -124,12 +124,14 @@ topic `ready` (or `failed`, and the next tick retries it while it has
 followers).
 
 `pnpm ingest:run` fetches every active feed once, by hand, then processes each
-feed's new items one at a time, and prints `items_seen`, `items_new`, the status
-and how many new items ended `ready` or `rejected` per feed. It starts no HTTP
+feed's pending items one at a time (the new ones and those an earlier run left
+behind), and prints `items_seen`, `items_new`, the status and how many of the
+processed items ended `ready` or `rejected` per feed. It starts no HTTP
 server and no job queue, and needs `DATABASE_URL`, `EMBEDDING_PROVIDER` (and
 `YOUTUBE_API_KEY` for YouTube feeds). `pnpm ingest:run --feed <locator>` fetches
 only the feed with that locator, such as a feed URL or `channel:UC...`. An item
-whose processing throws is printed and stays `status = pending`; the run goes on.
+whose processing throws is printed and stays `status = pending`, so the next run
+retries it; the run goes on.
 
 ## API contract
 

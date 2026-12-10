@@ -221,6 +221,30 @@ describe('ingest schedule and topic backfill', () => {
       });
     });
 
+    it('holds the topic while a retry runs, so the tick skips it', async () => {
+      const topicId = await makeTopic(1);
+      await makeFeed(topicId);
+      await db
+        .update(topics)
+        .set({ ingestStatus: 'failed' })
+        .where(eq(topics.id, topicId));
+      // The tick fires while the retry is fetching.
+      const run = vi
+        .spyOn(app.get(IngestFeedService), 'run')
+        .mockImplementationOnce(async () => {
+          await tick.tick();
+          return null;
+        });
+
+      await backfill.run(topicId);
+      run.mockRestore();
+
+      expect(sent).not.toContainEqual({
+        name: 'ingest.backfill-topic',
+        data: { topicId },
+      });
+    });
+
     it('is ready when at least one feed worked', async () => {
       const topicId = await makeTopic(1);
       await makeFeed(topicId);

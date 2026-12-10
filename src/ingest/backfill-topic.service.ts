@@ -22,6 +22,11 @@ export class BackfillTopicService {
    */
   async run(topicId: string): Promise<void> {
     try {
+      // A retry starts from `failed`: hold the topic so the tick leaves it alone.
+      await this.db
+        .update(topics)
+        .set({ ingestStatus: 'backfilling' })
+        .where(eq(topics.id, topicId));
       await this.backfill(topicId);
     } catch (error) {
       await this.db

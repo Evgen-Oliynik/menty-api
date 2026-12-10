@@ -156,4 +156,20 @@ describe('ingest:run', () => {
       `rss ${bound}: items_seen=2 items_new=2 status=ok ready=1 rejected=0`,
     ]);
   });
+
+  it('processes on the next run an item that failed in the first', async () => {
+    await run({
+      feed: bound,
+      content: { process: () => Promise.reject(new Error('boom')) },
+    });
+    expect(await statuses()).toEqual(['pending', 'pending']);
+
+    lines = [];
+    await run({ feed: bound });
+
+    expect(await statuses()).toEqual(['ready', 'ready']);
+    expect(lines).toEqual([
+      `rss ${bound}: items_seen=2 items_new=0 status=ok ready=2 rejected=0`,
+    ]);
+  });
 });

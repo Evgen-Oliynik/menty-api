@@ -2,23 +2,12 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { ContentProcessService } from '../content/content-process.service.js';
 import type { Db } from '../db/db.module.js';
 import { contentItems, sourceFeeds, sources } from '../db/schema/index.js';
-import { CONTENT_PROCESS_JOB } from '../jobs/job-names.js';
 import { JobQueue } from '../jobs/job-queue.js';
 import { type ConnectorMap, IngestFeedService } from './ingest-feed.service.js';
 
-/** Keeps the ids of the items a fetch enqueues, for the run to process itself: nothing goes to a real queue. */
-class CollectingQueue extends JobQueue {
-  private ids: string[] = [];
-
-  /** The ids collected since the last call. */
-  take(): string[] {
-    return this.ids.splice(0);
-  }
-
-  send(name: string, data: object): Promise<void> {
-    if (name === CONTENT_PROCESS_JOB) {
-      this.ids.push((data as { contentItemId: string }).contentItemId);
-    }
+/** Drops what a fetch enqueues: the run processes the pending items itself, nothing goes to a real queue. */
+class NoopQueue extends JobQueue {
+  send(): Promise<void> {
     return Promise.resolve();
   }
   schedule(): Promise<void> {
@@ -38,11 +27,17 @@ export interface IngestRunOptions {
   print: (line: string) => void;
 }
 
-/** Fetches every active feed once and processes each one's new items, one at a time. */
+/**
+ * Fetches every active feed once and processes each one's pending items, one at
+ * a time: the new ones and those an earlier run left behind.
+ */
 export async function runIngest(options: IngestRunOptions): Promise<void> {
   const { db, content, print } = options;
-  const queue = new CollectingQueue();
-  const service = new IngestFeedService(db, queue, options.connectors);
+  const service = new IngestFeedService(
+    db,
+    new NoopQueue(),
+    options.connectors,
+  );
 
   const feeds = await db
     .select({
@@ -62,7 +57,16 @@ export async function runIngest(options: IngestRunOptions): Promise<void> {
 
   for (const feed of chosen) {
     const result = await service.run(feed.id);
-    const ids = queue.take();
+    const pending = await db
+      .select({ id: contentItems.id })
+      .from(contentItems)
+      .where(
+        and(
+          eq(contentItems.sourceFeedId, feed.id),
+          eq(contentItems.status, 'pending'),
+        ),
+      );
+    const ids = pending.map((item) => item.id);
     for (const id of ids) {
       try {
         // The run is the item's only attempt: no job will retry it.
