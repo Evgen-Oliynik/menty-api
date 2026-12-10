@@ -23,7 +23,8 @@ type Interaction = Pick<typeof contentInteractions.$inferInsert, 'type'> & {
 /**
  * What the user does with a card of today's feed. An item is addressed by its
  * content item, so an action still finds it after a rebuild; one that is not in
- * today's active feed is `404`. Every action is logged, a repeated one too.
+ * today's active feed is `404`, except in `seen`. Every action is logged, a
+ * repeated one too.
  */
 @Injectable()
 export class FeedActionsService {
@@ -32,7 +33,10 @@ export class FeedActionsService {
     private readonly feed: FeedService,
   ) {}
 
-  /** Unseen items become seen, one impression each; the others stay. */
+  /**
+   * Unseen items become seen, one impression each; the others stay. Impressions
+   * are best-effort, so an id that is not in today's feed is skipped.
+   */
   async seen(userId: string, contentItemIds: string[]): Promise<void> {
     const ids = [...new Set(contentItemIds)];
     if (ids.length === 0) return;
@@ -142,7 +146,7 @@ export class FeedActionsService {
 
   async openOriginal(userId: string, contentItemId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
-      const [item] = await this.lockItems(tx, userId, [contentItemId]);
+      const item = await this.lockItem(tx, userId, contentItemId);
       await tx.insert(contentInteractions).values({
         userId,
         contentItemId,
@@ -160,7 +164,7 @@ export class FeedActionsService {
     apply: (tx: Tx, item: FeedItem) => Promise<Interaction>,
   ): Promise<FeedCard> {
     const feedId = await this.db.transaction(async (tx) => {
-      const [item] = await this.lockItems(tx, userId, [contentItemId]);
+      const item = await this.lockItem(tx, userId, contentItemId);
       const interaction = await apply(tx, item);
       await tx.insert(contentInteractions).values({
         userId,
@@ -179,9 +183,20 @@ export class FeedActionsService {
     return card;
   }
 
+  /** The item of today's active feed with this content item, or `404`. */
+  private async lockItem(
+    tx: Tx,
+    userId: string,
+    contentItemId: string,
+  ): Promise<FeedItem> {
+    const [item] = await this.lockItems(tx, userId, [contentItemId]);
+    if (!item) throw new NotFoundException("Not in today's feed");
+    return item;
+  }
+
   /**
-   * The items of today's active feed with these content items, all of them or
-   * `404`. Locks the user's feed until `tx` ends.
+   * The items of today's active feed with any of these content items. Locks the
+   * user's feed until `tx` ends.
    */
   private async lockItems(
     tx: Tx,
@@ -205,9 +220,6 @@ export class FeedActionsService {
           inArray(feedItems.contentItemId, contentItemIds),
         ),
       );
-    if (rows.length < contentItemIds.length) {
-      throw new NotFoundException("Not in today's feed");
-    }
     return rows.map((row) => row.item);
   }
 

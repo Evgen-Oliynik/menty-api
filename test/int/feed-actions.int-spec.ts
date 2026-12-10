@@ -245,6 +245,20 @@ describe('card actions', () => {
     ]);
   });
 
+  it("skips ids that are not in today's feed", async () => {
+    const session = await withFeed(1);
+    const [id] = itemIds;
+    const unknown = '01890000-0000-7000-8000-000000000000';
+
+    await seen(session, [unknown]).expect(204);
+    await seen(session, [id, unknown]).expect(204);
+
+    expect(await itemsOf(id)).toMatchObject([{ state: 'seen' }]);
+    expect(await log(session.user.id)).toEqual([
+      { type: 'impression', contentItemId: id, meta: null },
+    ]);
+  });
+
   it('takes at most 30 ids at once', async () => {
     const session = await withFeed(1);
 
@@ -355,8 +369,6 @@ describe('card actions', () => {
 
     const calls = [
       call(session, 'post', `items/${outside}/open-original`),
-      // One stranger fails the whole batch.
-      seen(session, [itemIds[0], outside]),
       ...(['done', 'hidden', 'saved'] as const).flatMap((action) => [
         call(session, 'put', `items/${outside}/${action}`),
         call(session, 'delete', `items/${outside}/${action}`),
