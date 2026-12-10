@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { ArrayMaxSize, IsArray, IsUUID } from 'class-validator';
 import { feedItemState } from '../db/schema/feed.js';
 import { playerKind } from '../db/schema/content.js';
 import { contentFormat } from '../db/schema/enums.js';
@@ -99,6 +100,14 @@ export class FeedCard {
 
   @ApiProperty({ description: 'The Reader has the whole article' })
   fullText!: boolean;
+}
+
+export class SeenRequest {
+  @ApiProperty({ type: [String], format: 'uuid', maxItems: 30 })
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsUUID(undefined, { each: true })
+  contentItemIds!: string[];
 }
 
 export class FeedWaitingResponse {

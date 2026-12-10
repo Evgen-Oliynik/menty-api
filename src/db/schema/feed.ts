@@ -1,9 +1,14 @@
-/** The ERD's feed group: each user's feed per day, and what they saved. */
+/**
+ * The ERD's feed group: each user's feed per day, what they did with it and
+ * what they saved.
+ */
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   check,
   date,
   index,
+  jsonb,
   pgEnum,
   pgTable,
   real,
@@ -101,6 +106,41 @@ export const feedItems = pgTable(
       'feed_items_content_check',
       sql`${table.kind} <> 'content' or ${table.contentItemId} is not null`,
     ),
+  ],
+);
+
+export const interactionType = pgEnum('interaction_type', [
+  'impression',
+  'open',
+  'done',
+  'save',
+  'unsave',
+  'hide',
+  'open_original',
+  'share',
+]);
+
+/** Append-only: the signal for ranking and, later, for the topic weights. */
+export const contentInteractions = pgTable(
+  'content_interactions',
+  {
+    id: bigint('id', { mode: 'number' })
+      .primaryKey()
+      .generatedByDefaultAsIdentity(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    contentItemId: uuid('content_item_id')
+      .notNull()
+      .references(() => contentItems.id),
+    feedItemId: uuid('feed_item_id').references(() => feedItems.id),
+    type: interactionType('type').notNull(),
+    meta: jsonb('meta'),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index().on(table.userId, table.createdAt),
+    index().on(table.contentItemId, table.type),
   ],
 );
 

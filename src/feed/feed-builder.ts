@@ -48,6 +48,17 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 const DAY_MS = 86_400_000;
 
+/**
+ * One writer of a user's feed items at a time, until `tx` ends. A build takes
+ * it, and so must anything that changes an item's state, or a rebuild running
+ * beside it would copy the old state.
+ */
+export const lockUserFeed = async (tx: Tx, userId: string): Promise<void> => {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`feed:${userId}`}, 0))`,
+  );
+};
+
 @Injectable()
 export class FeedBuilder {
   constructor(@Inject(DB) private readonly db: Db) {}
@@ -66,9 +77,7 @@ export class FeedBuilder {
   ): Promise<Feed> {
     return this.db.transaction(async (tx) => {
       // One build per user at a time: the next one sees what this one wrote.
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtextextended(${`feed:${userId}`}, 0))`,
-      );
+      await lockUserFeed(tx, userId);
       const now = new Date();
       const [previous] = await tx
         .select()

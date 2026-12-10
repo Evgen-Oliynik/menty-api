@@ -776,6 +776,22 @@
         ],
         "type": "object"
       },
+      "SeenRequest": {
+        "properties": {
+          "contentItemIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "type": "array"
+          }
+        },
+        "required": [
+          "contentItemIds"
+        ],
+        "type": "object"
+      },
       "SettingsResponse": {
         "properties": {
           "answersSummary": {
@@ -1040,6 +1056,307 @@
                 }
               }
             },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Feed"
+        ]
+      }
+    },
+    "/feed/today/items/{contentItemId}/done": {
+      "delete": {
+        "operationId": "FeedController_unmarkDone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentItemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedCard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Feed"
+        ]
+      },
+      "put": {
+        "operationId": "FeedController_markDone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentItemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedCard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Feed"
+        ]
+      }
+    },
+    "/feed/today/items/{contentItemId}/hidden": {
+      "delete": {
+        "operationId": "FeedController_unhide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentItemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedCard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Feed"
+        ]
+      },
+      "put": {
+        "operationId": "FeedController_hide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentItemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedCard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Feed"
+        ]
+      }
+    },
+    "/feed/today/items/{contentItemId}/open-original": {
+      "post": {
+        "operationId": "FeedController_openOriginal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentItemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Feed"
+        ]
+      }
+    },
+    "/feed/today/items/{contentItemId}/saved": {
+      "delete": {
+        "operationId": "FeedController_unsave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentItemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedCard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Feed"
+        ]
+      },
+      "put": {
+        "operationId": "FeedController_save",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentItemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedCard"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Feed"
+        ]
+      }
+    },
+    "/feed/today/seen": {
+      "post": {
+        "operationId": "FeedController_seen",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
             "description": ""
           },
           "default": {

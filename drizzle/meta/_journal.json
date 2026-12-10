@@ -78,6 +78,13 @@
       "when": 1796898473927,
       "tag": "0010_feeds",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796899024420,
+      "tag": "0011_content_interactions",
+      "breakpoints": true
     }
   ]
 }

@@ -124,10 +124,12 @@ export class FeedService {
     return rows.length > 0;
   }
 
-  private async cards(
+  /** The feed's cards in order, or only `contentItemId`'s. */
+  async cards(
     userId: string,
     feedId: string,
     baseUrl: string,
+    contentItemId?: string,
   ): Promise<FeedCard[]> {
     const rows = await this.db
       .select({
@@ -163,7 +165,13 @@ export class FeedService {
         ),
       )
       .where(
-        and(eq(feedItems.feedId, feedId), isNotNull(feedItems.contentItemId)),
+        and(
+          eq(feedItems.feedId, feedId),
+          isNotNull(feedItems.contentItemId),
+          contentItemId
+            ? eq(feedItems.contentItemId, contentItemId)
+            : undefined,
+        ),
       )
       .orderBy(asc(feedItems.position));
 
