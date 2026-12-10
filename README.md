@@ -123,13 +123,13 @@ topic is backfilled at once by `ingest.backfill-topic`, which ends with the
 topic `ready` (or `failed`, and the next tick retries it while it has
 followers).
 
-`pnpm ingest:run` fetches every active feed once, by hand, and prints
-`items_seen`, `items_new` and the status per feed. It starts no HTTP server and
-no job queue, and needs `DATABASE_URL` (and `YOUTUBE_API_KEY` for YouTube
-feeds). `pnpm ingest:run --feed <locator>` fetches only the feed with that
-locator, such as a feed URL or `channel:UC...`. The items it stores wait in
-`status = pending`: the `content.process` step that extracts and embeds them
-arrives with US-feed-009 and US-feed-010.
+`pnpm ingest:run` fetches every active feed once, by hand, then processes each
+feed's new items one at a time, and prints `items_seen`, `items_new`, the status
+and how many new items ended `ready` or `rejected` per feed. It starts no HTTP
+server and no job queue, and needs `DATABASE_URL`, `EMBEDDING_PROVIDER` (and
+`YOUTUBE_API_KEY` for YouTube feeds). `pnpm ingest:run --feed <locator>` fetches
+only the feed with that locator, such as a feed URL or `channel:UC...`. An item
+whose processing throws is printed and stays `status = pending`; the run goes on.
 
 ## API contract
 
