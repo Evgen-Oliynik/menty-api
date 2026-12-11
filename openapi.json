@@ -644,6 +644,90 @@
         ],
         "type": "object"
       },
+      "LibraryItem": {
+        "properties": {
+          "author": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FeedAuthor"
+              }
+            ],
+            "nullable": true,
+            "type": "object"
+          },
+          "canonicalUrl": {
+            "type": "string"
+          },
+          "contentItemId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "read",
+              "watch",
+              "listen"
+            ],
+            "type": "string"
+          },
+          "imageUrl": {
+            "nullable": true,
+            "type": "string"
+          },
+          "lengthSec": {
+            "description": "Reading time or duration, in seconds",
+            "nullable": true,
+            "type": "integer"
+          },
+          "playerKind": {
+            "enum": [
+              "reader",
+              "viewer",
+              "listener",
+              "external"
+            ],
+            "type": "string"
+          },
+          "savedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/FeedSource"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "contentItemId",
+          "format",
+          "playerKind",
+          "title",
+          "imageUrl",
+          "canonicalUrl",
+          "source",
+          "author",
+          "lengthSec",
+          "savedAt"
+        ],
+        "type": "object"
+      },
+      "LibraryResponse": {
+        "properties": {
+          "items": {
+            "description": "Newest save first",
+            "items": {
+              "$ref": "#/components/schemas/LibraryItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "MeResponse": {
         "properties": {
           "id": {
@@ -1927,6 +2011,101 @@
         },
         "tags": [
           "Health"
+        ]
+      }
+    },
+    "/library": {
+      "get": {
+        "operationId": "LibraryController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Library"
+        ]
+      }
+    },
+    "/library/{contentItemId}": {
+      "delete": {
+        "operationId": "LibraryController_unsave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentItemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Library"
+        ]
+      },
+      "put": {
+        "operationId": "LibraryController_save",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentItemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Library"
         ]
       }
     },

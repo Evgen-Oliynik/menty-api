@@ -11,6 +11,7 @@ import { IngestModule } from './ingest/ingest.module.js';
 import { ContentModule } from './content/content.module.js';
 import { HealthModule } from './health/health.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
+import { LibraryModule } from './library/library.module.js';
 import { MeModule } from './me/me.module.js';
 import { OnboardingModule } from './onboarding/onboarding.module.js';
 import { SettingsModule } from './settings/settings.module.js';
@@ -37,6 +38,7 @@ import { UsageModule } from './usage/usage.module.js';
     ContentModule,
     SourcesModule,
     UsageModule,
+    LibraryModule,
   ],
 })
 export class AppModule implements OnModuleInit {
