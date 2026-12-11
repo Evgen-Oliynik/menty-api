@@ -138,7 +138,7 @@ export class OnboardingService {
       await this.adjustFollowers(tx, removed, -1);
       await this.startBackfills(tx, added);
       if (added.length > 0 || removed.length > 0) {
-        await this.rebuilds.topicsChanged(tx, userId);
+        await this.rebuilds.choicesChanged(tx, userId);
       }
 
       await tx

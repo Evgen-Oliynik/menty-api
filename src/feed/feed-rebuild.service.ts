@@ -20,8 +20,8 @@ export class FeedRebuildService {
     private readonly builder: FeedBuilder,
   ) {}
 
-  /** Call in the transaction that changed the user's topics. */
-  async topicsChanged(tx: JobTx, userId: string): Promise<void> {
+  /** Call in the transaction that changed the user's topics or sources. */
+  async choicesChanged(tx: JobTx, userId: string): Promise<void> {
     if (await this.activeFeedDate(tx, userId)) {
       await this.enqueue(userId, tx);
     }

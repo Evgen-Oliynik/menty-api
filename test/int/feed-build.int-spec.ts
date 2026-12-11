@@ -14,6 +14,7 @@ import {
   topics,
   users,
   userSettings,
+  userSources,
   userTopics,
 } from '../../src/db/schema/index.js';
 import { FeedBuilder } from '../../src/feed/feed-builder.js';
@@ -65,6 +66,7 @@ describe('FeedBuilder', () => {
     await db.delete(feedItems).where(inArray(feedItems.feedId, mine));
     await db.delete(feeds).where(inArray(feeds.userId, userIds));
     await db.delete(savedItems).where(inArray(savedItems.userId, userIds));
+    await db.delete(userSources).where(inArray(userSources.userId, userIds));
     await db.delete(userTopics).where(inArray(userTopics.userId, userIds));
     await db
       .delete(onboardingAnswers)
@@ -341,6 +343,55 @@ describe('FeedBuilder', () => {
       [fresh, 'unseen'],
     ]);
     expect(items[0].seenAt).toEqual(at);
+  });
+
+  it('picks nothing from a disabled source, and keeps what it gave', async () => {
+    const topic = await makeTopic('sleep');
+    const userId = await makeUser([topic]);
+    const someoneElse = await makeUser([topic]);
+    const sourceOf = async (contentItemId: string) =>
+      (
+        await db
+          .select({ sourceId: contentItems.sourceId })
+          .from(contentItems)
+          .where(eq(contentItems.id, contentItemId))
+      )[0].sourceId;
+    const choose = async (contentItemId: string, enabled: boolean) =>
+      db
+        .insert(userSources)
+        .values({ userId, sourceId: await sourceOf(contentItemId), enabled });
+    // A source each: one source gives a feed only a few items.
+    const seen = await makeItem(topic);
+    const done = await makeItem(topic);
+    const hidden = await makeItem(topic);
+    const saved = await makeItem(topic);
+    const unseen = await makeItem(topic);
+    const byDefault = await makeItem(topic, {}, { defaultEnabled: false });
+    const turnedOn = await makeItem(topic, {}, { defaultEnabled: false });
+    await choose(turnedOn, true);
+
+    const before = await builder.build(userId, DATE, 'scheduled');
+    expect(await contentOf(before.id)).not.toContain(byDefault);
+    const at = daysAgo(0.01);
+    await mark(before.id, seen, { state: 'seen', seenAt: at });
+    await mark(before.id, done, { state: 'done', doneAt: at });
+    await mark(before.id, hidden, { state: 'hidden', hiddenAt: at });
+    await db.insert(savedItems).values({ userId, contentItemId: saved });
+    for (const id of [seen, done, hidden, saved, unseen]) {
+      await choose(id, false);
+    }
+    const fresh = await makeItem(topic, { sourceId: await sourceOf(unseen) });
+
+    const after = await builder.build(userId, DATE, 'topics_changed');
+
+    expect((await contentOf(after.id)).sort()).toEqual(
+      [seen, done, hidden, saved, turnedOn].sort(),
+    );
+    // Another user's choices change nothing here.
+    const theirs = await builder.build(someoneElse, DATE, 'scheduled');
+    expect(await contentOf(theirs.id)).toEqual(
+      expect.arrayContaining([unseen, fresh]),
+    );
   });
 
   it('makes one active feed from two concurrent builds', async () => {

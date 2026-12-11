@@ -14,7 +14,8 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { createdAt, primaryId, timestamptz } from './columns.js';
+import { createdAt, primaryId, timestamptz, updatedAt } from './columns.js';
+import { users } from './identity.js';
 import { topics } from './topics.js';
 
 export const sourceConnector = pgEnum('source_connector', [
@@ -72,6 +73,22 @@ export const sourceFeeds = pgTable(
     index().on(table.sourceId),
     index().on(table.topicId),
   ],
+);
+
+/** Only where the user's choice differs from `sources.default_enabled`. */
+export const userSources = pgTable(
+  'user_sources',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    sourceId: uuid('source_id')
+      .notNull()
+      .references(() => sources.id),
+    enabled: boolean('enabled').notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.sourceId] })],
 );
 
 /** Units spent per provider per quota day (`America/Los_Angeles`). */

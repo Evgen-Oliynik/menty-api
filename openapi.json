@@ -1306,6 +1306,48 @@
         ],
         "type": "object"
       },
+      "SourceResponse": {
+        "properties": {
+          "enabled": {
+            "description": "The user's feed picks from this source",
+            "type": "boolean"
+          },
+          "iconUrl": {
+            "format": "uri",
+            "nullable": true,
+            "type": "string"
+          },
+          "key": {
+            "example": "the-verge",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "iconUrl",
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "SourcesResponse": {
+        "properties": {
+          "sources": {
+            "description": "By name",
+            "items": {
+              "$ref": "#/components/schemas/SourceResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "type": "object"
+      },
       "SubtopicResponse": {
         "properties": {
           "id": {
@@ -1422,6 +1464,17 @@
             "type": "number"
           }
         },
+        "type": "object"
+      },
+      "UpdateSourceRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
         "type": "object"
       },
       "UsageTodayResponse": {
@@ -2586,6 +2639,87 @@
         },
         "tags": [
           "Settings"
+        ]
+      }
+    },
+    "/sources": {
+      "get": {
+        "operationId": "SourcesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/sources/{key}": {
+      "put": {
+        "operationId": "SourcesController_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Sources"
         ]
       }
     },

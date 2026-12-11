@@ -27,6 +27,7 @@ import {
   sources,
   topics,
   userSettings,
+  userSources,
   userTopics,
 } from '../db/schema/index.js';
 import type { Answers } from '../onboarding/answers.js';
@@ -281,10 +282,19 @@ export class FeedBuilder {
       })
       .from(contentItems)
       .innerJoin(sources, eq(sources.id, contentItems.sourceId))
+      .leftJoin(
+        userSources,
+        and(
+          eq(userSources.sourceId, sources.id),
+          eq(userSources.userId, userId),
+        ),
+      )
       .where(
         and(
           eq(contentItems.status, 'ready'),
           eq(sources.isActive, true),
+          // The user's choice, or the source's default without one.
+          sql`coalesce(${userSources.enabled}, ${sources.defaultEnabled})`,
           or(...inWindow),
           notInArray(contentItems.id, keptIds),
           exists(
