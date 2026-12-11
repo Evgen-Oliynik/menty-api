@@ -16,6 +16,7 @@ import { OnboardingModule } from './onboarding/onboarding.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { SourcesModule } from './sources/sources.module.js';
 import { TopicsModule } from './topics/topics.module.js';
+import { UsageModule } from './usage/usage.module.js';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { TopicsModule } from './topics/topics.module.js';
     IngestModule,
     ContentModule,
     SourcesModule,
+    UsageModule,
   ],
 })
 export class AppModule implements OnModuleInit {

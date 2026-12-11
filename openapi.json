@@ -454,6 +454,22 @@
         ],
         "type": "object"
       },
+      "FeedLimit": {
+        "properties": {
+          "limitSec": {
+            "type": "integer"
+          },
+          "usedSec": {
+            "description": "Today's time in the feed and in items opened from it",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "limitSec",
+          "usedSec"
+        ],
+        "type": "object"
+      },
       "FeedReadyResponse": {
         "properties": {
           "deliveryTime": {
@@ -578,6 +594,53 @@
         },
         "required": [
           "status"
+        ],
+        "type": "object"
+      },
+      "HeartbeatRequest": {
+        "properties": {
+          "activeSeconds": {
+            "description": "The session's running total, not an increment",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "clientSessionId": {
+            "description": "One per session, sent with each of its heartbeats",
+            "format": "uuid",
+            "type": "string"
+          },
+          "contentItemId": {
+            "description": "Required for every surface but `feed`, refused for `feed`",
+            "format": "uuid",
+            "type": "string"
+          },
+          "ended": {
+            "description": "This is the last heartbeat",
+            "type": "boolean"
+          },
+          "fromFeed": {
+            "description": "The item was opened from the feed",
+            "type": "boolean"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "surface": {
+            "enum": [
+              "feed",
+              "reader",
+              "viewer",
+              "listener"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientSessionId",
+          "surface",
+          "startedAt",
+          "activeSeconds"
         ],
         "type": "object"
       },
@@ -1275,6 +1338,22 @@
             "type": "number"
           }
         },
+        "type": "object"
+      },
+      "UsageTodayResponse": {
+        "properties": {
+          "feedLimit": {
+            "$ref": "#/components/schemas/FeedLimit"
+          },
+          "localDate": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "localDate",
+          "feedLimit"
+        ],
         "type": "object"
       },
       "YoutubePlayback": {
@@ -2362,6 +2441,78 @@
         },
         "tags": [
           "Topics"
+        ]
+      }
+    },
+    "/usage/heartbeat": {
+      "post": {
+        "operationId": "UsageController_heartbeat",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeartbeatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageTodayResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Usage"
+        ]
+      }
+    },
+    "/usage/today": {
+      "get": {
+        "operationId": "UsageController_today",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageTodayResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Usage"
         ]
       }
     }

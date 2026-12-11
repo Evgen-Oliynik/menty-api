@@ -129,14 +129,8 @@ export class ContentService {
     contentItemId: string,
     { positionSec, completed }: ProgressRequest,
   ): Promise<void> {
-    const [item] = await this.db
-      .select({ format: contentItems.format })
-      .from(contentItems)
-      .where(
-        and(eq(contentItems.id, contentItemId), this.accessibleTo(userId)),
-      );
-    if (!item) throw new NotFoundException('Content not found');
-    if (item.format === 'read') {
+    const format = await this.accessibleFormat(userId, contentItemId);
+    if (format === 'read') {
       throw invalidInput({
         contentItemId: ['an article has no playback progress'],
       });
@@ -152,6 +146,18 @@ export class ContentService {
         targetWhere: sql`${playbackProgress.contentItemId} is not null`,
         set: progress,
       });
+  }
+
+  /** The format of an item the user has access to; `404` otherwise. */
+  async accessibleFormat(userId: string, contentItemId: string) {
+    const [item] = await this.db
+      .select({ format: contentItems.format })
+      .from(contentItems)
+      .where(
+        and(eq(contentItems.id, contentItemId), this.accessibleTo(userId)),
+      );
+    if (!item) throw new NotFoundException('Content not found');
+    return item.format;
   }
 
   /** The `content_items` rows in any of the user's feeds, or saved. */

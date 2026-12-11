@@ -16,6 +16,6 @@ import { ContentService } from './content.service.js';
     ContentProcessService,
     ContentProcessWorker,
   ],
-  exports: [ContentProcessService],
+  exports: [ContentProcessService, ContentService],
 })
 export class ContentModule {}
