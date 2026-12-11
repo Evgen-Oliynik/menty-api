@@ -1,5 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, exists, or } from 'drizzle-orm';
+import { z } from 'zod';
 import { DB, type Db } from '../db/db.module.js';
 import {
   authors,
@@ -10,8 +11,23 @@ import {
   savedItems,
   sources,
 } from '../db/schema/index.js';
-import type { ContentResponse } from './content.dto.js';
+import type { ContentResponse, Playback } from './content.dto.js';
 import { htmlToBlocks, type Block } from './html-to-blocks.js';
+
+/** The shapes the connectors store in `content_items.playback`. */
+const storedPlayback = z.union([
+  z.object({ provider: z.literal('youtube'), videoId: z.string().min(1) }),
+  z.object({ audioUrl: z.url(), mime: z.string().min(1) }),
+]);
+
+function toPlayback(stored: unknown): Playback | null {
+  const { data } = storedPlayback.safeParse(stored);
+  if (!data) return null;
+  if ('videoId' in data) return { type: 'youtube', videoId: data.videoId };
+  // iOS refuses plain HTTP.
+  const audioUrl = data.audioUrl.replace(/^http:/i, 'https:');
+  return { type: 'audio', audioUrl, mime: data.mime };
+}
 
 @Injectable()
 export class ContentService {
@@ -105,6 +121,9 @@ export class ContentService {
       lengthSec: item.readingTimeSec ?? item.durationSec,
       fullText: body !== null,
       blocks: body === null ? [excerpt] : htmlToBlocks(body),
+      format: item.format,
+      playerKind: item.playerKind,
+      playback: toPlayback(item.playback),
     };
   }
 }

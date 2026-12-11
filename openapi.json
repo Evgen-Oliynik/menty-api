@@ -70,6 +70,29 @@
         ],
         "type": "object"
       },
+      "AudioPlayback": {
+        "properties": {
+          "audioUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "audio"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "audioUrl",
+          "mime"
+        ],
+        "type": "object"
+      },
       "AuthResponse": {
         "properties": {
           "accessToken": {
@@ -161,6 +184,14 @@
             "format": "uuid",
             "type": "string"
           },
+          "format": {
+            "enum": [
+              "read",
+              "watch",
+              "listen"
+            ],
+            "type": "string"
+          },
           "fullText": {
             "description": "`blocks` are the whole article, not just its excerpt",
             "type": "boolean"
@@ -173,6 +204,34 @@
             "description": "Reading time or duration, in seconds",
             "nullable": true,
             "type": "integer"
+          },
+          "playback": {
+            "description": "What a player needs; `null` where there is nothing to play",
+            "discriminator": {
+              "mapping": {
+                "audio": "#/components/schemas/AudioPlayback",
+                "youtube": "#/components/schemas/YoutubePlayback"
+              },
+              "propertyName": "type"
+            },
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/YoutubePlayback"
+              },
+              {
+                "$ref": "#/components/schemas/AudioPlayback"
+              }
+            ]
+          },
+          "playerKind": {
+            "enum": [
+              "reader",
+              "viewer",
+              "listener",
+              "external"
+            ],
+            "type": "string"
           },
           "publishedAt": {
             "format": "date-time",
@@ -196,7 +255,10 @@
           "publishedAt",
           "lengthSec",
           "fullText",
-          "blocks"
+          "blocks",
+          "format",
+          "playerKind",
+          "playback"
         ],
         "type": "object"
       },
@@ -1186,6 +1248,24 @@
             "type": "number"
           }
         },
+        "type": "object"
+      },
+      "YoutubePlayback": {
+        "properties": {
+          "type": {
+            "enum": [
+              "youtube"
+            ],
+            "type": "string"
+          },
+          "videoId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "videoId"
+        ],
         "type": "object"
       }
     }

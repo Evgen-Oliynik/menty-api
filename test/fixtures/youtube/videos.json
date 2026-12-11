@@ -17,7 +17,8 @@
         "liveBroadcastContent": "none",
         "defaultAudioLanguage": "en"
       },
-      "contentDetails": { "duration": "PT1H2M3S" }
+      "contentDetails": { "duration": "PT1H2M3S" },
+      "status": { "embeddable": true }
     },
     {
       "id": "vid-short",
@@ -66,6 +67,19 @@
         "liveBroadcastContent": "none"
       },
       "contentDetails": { "duration": "PT1M" }
+    },
+    {
+      "id": "vid-no-embed",
+      "snippet": {
+        "publishedAt": "2026-12-06T10:00:00Z",
+        "channelId": "UCabc123",
+        "channelTitle": "Science Hour",
+        "title": "Embedding disabled",
+        "description": "",
+        "liveBroadcastContent": "none"
+      },
+      "contentDetails": { "duration": "PT5M" },
+      "status": { "embeddable": false }
     }
   ]
 }

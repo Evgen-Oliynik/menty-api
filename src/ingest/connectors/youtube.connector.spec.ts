@@ -122,6 +122,18 @@ describe('YoutubeConnector', () => {
     }
   });
 
+  it('asks for the status and skips a video that cannot be embedded', async () => {
+    const http = new FakeHttp();
+    const result = await connector(new FakeQuota(), http).fetch({
+      locator: 'channel:UCabc123',
+    });
+
+    expect(http.urls[1].searchParams.get('part')?.split(',')).toContain(
+      'status',
+    );
+    expect(result.items.map((i) => i.externalId)).not.toContain('vid-no-embed');
+  });
+
   it('searches the last 7 days in the feed language, then videos.list', async () => {
     const http = new FakeHttp();
     const quota = new FakeQuota();

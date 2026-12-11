@@ -4,6 +4,8 @@ import {
   ApiPropertyOptional,
   getSchemaPath,
 } from '@nestjs/swagger';
+import { playerKind } from '../db/schema/content.js';
+import { contentFormat } from '../db/schema/enums.js';
 import { FeedAuthor, FeedSource } from '../feed/feed.dto.js';
 import type { Block, Span } from './html-to-blocks.js';
 
@@ -88,7 +90,52 @@ const BLOCK_MODELS = {
   image: ReaderImageBlock,
 } satisfies Record<Block['type'], unknown>;
 
-@ApiExtraModels(...Object.values(BLOCK_MODELS))
+export class YoutubePlayback {
+  @ApiProperty({ type: String, enum: ['youtube'] })
+  type!: 'youtube';
+
+  @ApiProperty()
+  videoId!: string;
+}
+
+export class AudioPlayback {
+  @ApiProperty({ type: String, enum: ['audio'] })
+  type!: 'audio';
+
+  @ApiProperty({ format: 'uri' })
+  audioUrl!: string;
+
+  @ApiProperty()
+  mime!: string;
+}
+
+export type Playback = YoutubePlayback | AudioPlayback;
+
+const PLAYBACK_MODELS = {
+  youtube: YoutubePlayback,
+  audio: AudioPlayback,
+} satisfies Record<Playback['type'], unknown>;
+
+/** A property that is one of `models`, told apart by its `type`. */
+const unionByType = (models: Record<string, new () => unknown>) => ({
+  oneOf: Object.values(models).map((model) => ({
+    $ref: getSchemaPath(model),
+  })),
+  discriminator: {
+    propertyName: 'type',
+    mapping: Object.fromEntries(
+      Object.entries(models).map(([type, model]) => [
+        type,
+        getSchemaPath(model),
+      ]),
+    ),
+  },
+});
+
+@ApiExtraModels(
+  ...Object.values(BLOCK_MODELS),
+  ...Object.values(PLAYBACK_MODELS),
+)
 export class ContentResponse {
   @ApiProperty({ format: 'uuid' })
   contentItemId!: string;
@@ -123,22 +170,19 @@ export class ContentResponse {
   })
   fullText!: boolean;
 
-  @ApiProperty({
-    type: 'array',
-    items: {
-      oneOf: Object.values(BLOCK_MODELS).map((model) => ({
-        $ref: getSchemaPath(model),
-      })),
-      discriminator: {
-        propertyName: 'type',
-        mapping: Object.fromEntries(
-          Object.entries(BLOCK_MODELS).map(([type, model]) => [
-            type,
-            getSchemaPath(model),
-          ]),
-        ),
-      },
-    },
-  })
+  @ApiProperty({ type: 'array', items: unionByType(BLOCK_MODELS) })
   blocks!: Block[];
+
+  @ApiProperty({ type: String, enum: contentFormat.enumValues })
+  format!: (typeof contentFormat.enumValues)[number];
+
+  @ApiProperty({ type: String, enum: playerKind.enumValues })
+  playerKind!: (typeof playerKind.enumValues)[number];
+
+  @ApiProperty({
+    ...unionByType(PLAYBACK_MODELS),
+    nullable: true,
+    description: 'What a player needs; `null` where there is nothing to play',
+  })
+  playback!: Playback | null;
 }

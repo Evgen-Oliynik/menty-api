@@ -57,6 +57,8 @@ function mapVideo(
     return undefined;
   }
   if (durationSec < MIN_DURATION_SEC) return undefined;
+  // The app's player could not show it.
+  if (obj(video.status).embeddable === false) return undefined;
 
   const thumbs = obj(snippet.thumbnails);
   const thumb = ['maxres', 'high', 'medium', 'default']
@@ -188,7 +190,7 @@ export class YoutubeConnector extends Connector {
   ): Promise<NormalizedItem[]> {
     if (ids.length === 0) return [];
     const json = await this.call('videos', cost, {
-      part: 'snippet,contentDetails,liveStreamingDetails',
+      part: 'snippet,contentDetails,liveStreamingDetails,status',
       id: ids.join(','),
       maxResults: String(MAX_RESULTS),
     });

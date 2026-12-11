@@ -225,7 +225,71 @@ describe('Reader content', () => {
       lengthSec: 240,
       fullText: true,
       blocks: BLOCKS,
+      format: 'read',
+      playerKind: 'reader',
+      playback: null,
     });
+  });
+
+  it('returns what a player needs for a video and a podcast', async () => {
+    const session = await onboarded();
+    const sourceId = await makeSource();
+    const video = await makeItem(sourceId, {
+      format: 'watch',
+      playerKind: 'viewer',
+      playback: { provider: 'youtube', videoId: 'abc123' },
+    });
+    const audio = (audioUrl: string) =>
+      makeItem(sourceId, {
+        format: 'listen',
+        playerKind: 'listener',
+        playback: { audioUrl, mime: 'audio/mpeg' },
+      });
+    const secure = await audio('https://cdn.example.com/a.mp3?u=http://x');
+    const plain = await audio('http://cdn.example.com/b.mp3');
+    for (const id of [video, secure, plain]) {
+      await db
+        .insert(savedItems)
+        .values({ userId: session.user.id, contentItemId: id });
+    }
+
+    expect(await read(session, video)).toMatchObject({
+      format: 'watch',
+      playerKind: 'viewer',
+      playback: { type: 'youtube', videoId: 'abc123' },
+    });
+    expect(await read(session, secure)).toMatchObject({
+      format: 'listen',
+      playerKind: 'listener',
+      playback: {
+        type: 'audio',
+        audioUrl: 'https://cdn.example.com/a.mp3?u=http://x',
+        mime: 'audio/mpeg',
+      },
+    });
+    expect((await read(session, plain)).playback).toEqual({
+      type: 'audio',
+      audioUrl: 'https://cdn.example.com/b.mp3',
+      mime: 'audio/mpeg',
+    });
+  });
+
+  it('returns no playback for stored data of neither shape', async () => {
+    const session = await onboarded();
+    const sourceId = await makeSource();
+    for (const playback of [
+      { provider: 'youtube' },
+      { provider: 'vimeo', videoId: 'abc' },
+      { audioUrl: 'https://cdn.example.com/a.mp3' },
+      { audioUrl: 'not a url', mime: 'audio/mpeg' },
+      'abc',
+    ]) {
+      const id = await makeItem(sourceId, { playback });
+      await db
+        .insert(savedItems)
+        .values({ userId: session.user.id, contentItemId: id });
+      expect((await read(session, id)).playback).toBeNull();
+    }
   });
 
   it('answers for a saved item and one of a superseded feed', async () => {
