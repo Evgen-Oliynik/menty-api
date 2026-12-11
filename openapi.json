@@ -233,6 +233,10 @@
             ],
             "type": "string"
           },
+          "positionSec": {
+            "description": "Where to continue playing from, in seconds; 0 at the start",
+            "type": "integer"
+          },
           "publishedAt": {
             "format": "date-time",
             "nullable": true,
@@ -258,7 +262,8 @@
           "blocks",
           "format",
           "playerKind",
-          "playback"
+          "playback",
+          "positionSec"
         ],
         "type": "object"
       },
@@ -382,6 +387,10 @@
             "description": "0-based",
             "type": "integer"
           },
+          "positionSec": {
+            "description": "Where to continue playing from, in seconds; 0 at the start",
+            "type": "integer"
+          },
           "publishedAt": {
             "format": "date-time",
             "nullable": true,
@@ -440,7 +449,8 @@
           "reason",
           "state",
           "saved",
-          "fullText"
+          "fullText",
+          "positionSec"
         ],
         "type": "object"
       },
@@ -915,6 +925,23 @@
         ],
         "type": "object"
       },
+      "ProgressRequest": {
+        "properties": {
+          "completed": {
+            "description": "It played to the end, so the next play starts over",
+            "type": "boolean"
+          },
+          "positionSec": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "positionSec"
+        ],
+        "type": "object"
+      },
       "ReaderHeadingBlock": {
         "properties": {
           "level": {
@@ -1382,6 +1409,49 @@
                 }
               }
             },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Content"
+        ]
+      }
+    },
+    "/content/{contentItemId}/progress": {
+      "put": {
+        "operationId": "ContentController_saveProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentItemId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
             "description": ""
           },
           "default": {

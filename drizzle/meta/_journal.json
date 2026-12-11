@@ -85,6 +85,13 @@
       "when": 1796899024420,
       "tag": "0011_content_interactions",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796996801110,
+      "tag": "0012_playback_progress",
+      "breakpoints": true
     }
   ]
 }

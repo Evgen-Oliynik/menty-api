@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, eq, exists, or } from 'drizzle-orm';
+import { and, eq, exists, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { invalidInput } from '../common/errors/unprocessable.js';
 import { DB, type Db } from '../db/db.module.js';
 import {
   authors,
@@ -8,10 +9,15 @@ import {
   contentItems,
   feedItems,
   feeds,
+  playbackProgress,
   savedItems,
   sources,
 } from '../db/schema/index.js';
-import type { ContentResponse, Playback } from './content.dto.js';
+import type {
+  ContentResponse,
+  Playback,
+  ProgressRequest,
+} from './content.dto.js';
 import { htmlToBlocks, type Block } from './html-to-blocks.js';
 
 /** The shapes the connectors store in `content_items.playback`. */
@@ -34,34 +40,15 @@ export class ContentService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   /**
-   * An item as the Reader shows it, for one that is in any of the user's feeds
-   * or saved; `404` otherwise. `baseUrl` is the server the client called, which
-   * the source icons are served from.
+   * An item as the Reader shows it, for one the user has access to; `404`
+   * otherwise. `baseUrl` is the server the client called, which the source icons
+   * are served from.
    */
   async get(
     userId: string,
     contentItemId: string,
     baseUrl: string,
   ): Promise<ContentResponse> {
-    const inFeed = this.db
-      .select({ id: feedItems.id })
-      .from(feedItems)
-      .innerJoin(feeds, eq(feeds.id, feedItems.feedId))
-      .where(
-        and(
-          eq(feeds.userId, userId),
-          eq(feedItems.contentItemId, contentItems.id),
-        ),
-      );
-    const saved = this.db
-      .select({ id: savedItems.id })
-      .from(savedItems)
-      .where(
-        and(
-          eq(savedItems.userId, userId),
-          eq(savedItems.contentItemId, contentItems.id),
-        ),
-      );
     const [row] = await this.db
       .select({
         item: contentItems,
@@ -78,16 +65,21 @@ export class ContentService {
           avatarUrl: authors.avatarUrl,
         },
         html: contentBodies.html,
+        positionSec: playbackProgress.positionSec,
       })
       .from(contentItems)
       .innerJoin(sources, eq(sources.id, contentItems.sourceId))
       .leftJoin(authors, eq(authors.id, contentItems.authorId))
       .leftJoin(contentBodies, eq(contentBodies.contentItemId, contentItems.id))
-      .where(
+      .leftJoin(
+        playbackProgress,
         and(
-          eq(contentItems.id, contentItemId),
-          or(exists(inFeed), exists(saved)),
+          eq(playbackProgress.userId, userId),
+          eq(playbackProgress.contentItemId, contentItems.id),
         ),
+      )
+      .where(
+        and(eq(contentItems.id, contentItemId), this.accessibleTo(userId)),
       );
     if (!row) throw new NotFoundException('Content not found');
     const { item, source, author, html } = row;
@@ -124,6 +116,65 @@ export class ContentService {
       format: item.format,
       playerKind: item.playerKind,
       playback: toPlayback(item.playback),
+      positionSec: row.positionSec ?? 0,
     };
+  }
+
+  /**
+   * Stores where the user stopped. A completed item goes back to the start and
+   * keeps `completed_at` through later saves.
+   */
+  async saveProgress(
+    userId: string,
+    contentItemId: string,
+    { positionSec, completed }: ProgressRequest,
+  ): Promise<void> {
+    const [item] = await this.db
+      .select({ format: contentItems.format })
+      .from(contentItems)
+      .where(
+        and(eq(contentItems.id, contentItemId), this.accessibleTo(userId)),
+      );
+    if (!item) throw new NotFoundException('Content not found');
+    if (item.format === 'read') {
+      throw invalidInput({
+        contentItemId: ['an article has no playback progress'],
+      });
+    }
+    const progress = completed
+      ? { positionSec: 0, completedAt: new Date() }
+      : { positionSec };
+    await this.db
+      .insert(playbackProgress)
+      .values({ userId, contentItemId, ...progress })
+      .onConflictDoUpdate({
+        target: [playbackProgress.userId, playbackProgress.contentItemId],
+        targetWhere: sql`${playbackProgress.contentItemId} is not null`,
+        set: progress,
+      });
+  }
+
+  /** The `content_items` rows in any of the user's feeds, or saved. */
+  private accessibleTo(userId: string) {
+    const inFeed = this.db
+      .select({ id: feedItems.id })
+      .from(feedItems)
+      .innerJoin(feeds, eq(feeds.id, feedItems.feedId))
+      .where(
+        and(
+          eq(feeds.userId, userId),
+          eq(feedItems.contentItemId, contentItems.id),
+        ),
+      );
+    const saved = this.db
+      .select({ id: savedItems.id })
+      .from(savedItems)
+      .where(
+        and(
+          eq(savedItems.userId, userId),
+          eq(savedItems.contentItemId, contentItems.id),
+        ),
+      );
+    return or(exists(inFeed), exists(saved));
   }
 }

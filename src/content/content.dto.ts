@@ -4,9 +4,14 @@ import {
   ApiPropertyOptional,
   getSchemaPath,
 } from '@nestjs/swagger';
+import { IsBoolean, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { playerKind } from '../db/schema/content.js';
 import { contentFormat } from '../db/schema/enums.js';
-import { FeedAuthor, FeedSource } from '../feed/feed.dto.js';
+import {
+  FeedAuthor,
+  FeedSource,
+  positionSecProperty,
+} from '../feed/feed.dto.js';
 import type { Block, Span } from './html-to-blocks.js';
 
 type BlockOf<T extends Block['type']> = Extract<Block, { type: T }>;
@@ -185,4 +190,25 @@ export class ContentResponse {
     description: 'What a player needs; `null` where there is nothing to play',
   })
   playback!: Playback | null;
+
+  @ApiProperty(positionSecProperty)
+  positionSec!: number;
+}
+
+/** The most an `integer` column holds. */
+const MAX_POSITION_SEC = 2_147_483_647;
+
+export class ProgressRequest {
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: MAX_POSITION_SEC })
+  @IsInt()
+  @Min(0)
+  @Max(MAX_POSITION_SEC)
+  positionSec!: number;
+
+  @ApiPropertyOptional({
+    description: 'It played to the end, so the next play starts over',
+  })
+  @IsOptional()
+  @IsBoolean()
+  completed?: boolean;
 }

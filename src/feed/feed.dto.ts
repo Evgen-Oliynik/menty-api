@@ -15,6 +15,11 @@ const deliveryTimeProperty = {
   description: "`HH:MM` in the user's time zone",
 };
 
+export const positionSecProperty = {
+  type: 'integer',
+  description: 'Where to continue playing from, in seconds; 0 at the start',
+} as const;
+
 export class FeedSource {
   @ApiProperty({ example: 'the-verge' })
   key!: string;
@@ -100,6 +105,9 @@ export class FeedCard {
 
   @ApiProperty({ description: 'The Reader has the whole article' })
   fullText!: boolean;
+
+  @ApiProperty(positionSecProperty)
+  positionSec!: number;
 }
 
 export class SeenRequest {

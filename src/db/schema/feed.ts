@@ -8,6 +8,7 @@ import {
   check,
   date,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -18,7 +19,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { createdAt, primaryId, timestamptz } from './columns.js';
+import { createdAt, primaryId, timestamptz, updatedAt } from './columns.js';
 import { contentItems } from './content.js';
 import { users } from './identity.js';
 import { topics } from './topics.js';
@@ -168,5 +169,27 @@ export const savedItems = pgTable(
       'saved_items_one_target_check',
       sql`num_nonnulls(${table.contentItemId}, ${table.practiceId}) = 1`,
     ),
+  ],
+);
+
+/** Where the user stopped in a video or podcast, to continue from there. */
+export const playbackProgress = pgTable(
+  'playback_progress',
+  {
+    id: primaryId(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    contentItemId: uuid('content_item_id').references(() => contentItems.id),
+    /** No foreign key until the `practices` table exists. */
+    practiceId: uuid('practice_id'),
+    positionSec: integer('position_sec').notNull().default(0),
+    completedAt: timestamptz('completed_at'),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex('playback_progress_content_index')
+      .on(table.userId, table.contentItemId)
+      .where(sql`${table.contentItemId} is not null`),
   ],
 );

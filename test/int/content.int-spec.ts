@@ -13,6 +13,7 @@ import {
   contentItems,
   feedItems,
   feeds,
+  playbackProgress,
   savedItems,
   sources,
 } from '../../src/db/schema/index.js';
@@ -67,6 +68,9 @@ describe('Reader content', () => {
     await db.delete(feedItems).where(inArray(feedItems.feedId, mine));
     await db.delete(feeds).where(inArray(feeds.userId, userIds));
     await db.delete(savedItems).where(inArray(savedItems.userId, userIds));
+    await db
+      .delete(playbackProgress)
+      .where(inArray(playbackProgress.userId, userIds));
     await db
       .delete(contentBodies)
       .where(inArray(contentBodies.contentItemId, itemIds));
@@ -228,6 +232,7 @@ describe('Reader content', () => {
       format: 'read',
       playerKind: 'reader',
       playback: null,
+      positionSec: 0,
     });
   });
 
@@ -344,6 +349,112 @@ describe('Reader content', () => {
     await get(mine, '01890000-0000-7000-8000-000000000000').expect(404);
     await db.delete(savedItems).where(eq(savedItems.contentItemId, saved));
     await get(other, saved).expect(404);
+  });
+
+  const put = (session: AuthResponse, id: string, body?: object) =>
+    request(app.getHttpServer())
+      .put(`/content/${id}/progress`)
+      .auth(session.accessToken, { type: 'bearer' })
+      .send(body);
+
+  const progressOf = (contentItemId: string) =>
+    db
+      .select()
+      .from(playbackProgress)
+      .where(eq(playbackProgress.contentItemId, contentItemId));
+
+  const makeVideo = async () =>
+    makeItem(await makeSource(), { format: 'watch', playerKind: 'viewer' });
+
+  it('stores the position, one row per user, and returns it', async () => {
+    const session = await onboarded();
+    const other = await onboarded();
+    const id = await makeVideo();
+    await putInFeed(session.user.id, id);
+    await db
+      .insert(savedItems)
+      .values({ userId: other.user.id, contentItemId: id });
+
+    await put(session, id, { positionSec: 42 }).expect(204);
+    expect((await read(session, id)).positionSec).toBe(42);
+    expect((await read(other, id)).positionSec).toBe(0);
+
+    await put(other, id, { positionSec: 7 }).expect(204);
+    await put(session, id, { positionSec: 90, completed: false }).expect(204);
+
+    expect((await read(session, id)).positionSec).toBe(90);
+    expect((await read(other, id)).positionSec).toBe(7);
+    const rows = await progressOf(id);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.completedAt)).toEqual([null, null]);
+  });
+
+  it('starts a completed item over and remembers it was completed', async () => {
+    const session = await onboarded();
+    const id = await makeVideo();
+    await putInFeed(session.user.id, id);
+    await put(session, id, { positionSec: 590 }).expect(204);
+
+    await put(session, id, { positionSec: 600, completed: true }).expect(204);
+    const [done] = await progressOf(id);
+    expect(done.positionSec).toBe(0);
+    expect(done.completedAt).toBeInstanceOf(Date);
+
+    await put(session, id, { positionSec: 30 }).expect(204);
+    const [again] = await progressOf(id);
+    expect(again.positionSec).toBe(30);
+    expect(again.completedAt).toEqual(done.completedAt);
+  });
+
+  it('refuses a position that is not a whole number from 0', async () => {
+    const session = await onboarded();
+    const id = await makeVideo();
+    await putInFeed(session.user.id, id);
+
+    for (const body of [
+      undefined,
+      {},
+      { positionSec: -1 },
+      { positionSec: 1.5 },
+      { positionSec: '10' },
+      { positionSec: 3_000_000_000 },
+      { positionSec: 10, completed: 'yes' },
+    ]) {
+      await put(session, id, body).expect(400);
+    }
+    expect(await progressOf(id)).toEqual([]);
+  });
+
+  it('stores no progress for an item the user has no access to', async () => {
+    const mine = await onboarded();
+    const other = await onboarded();
+    const id = await makeVideo();
+    await putInFeed(other.user.id, id);
+
+    await put(mine, id, { positionSec: 1 }).expect(404);
+    await put(mine, '01890000-0000-7000-8000-000000000000', {
+      positionSec: 1,
+    }).expect(404);
+    expect(await progressOf(id)).toEqual([]);
+  });
+
+  it('is 422 for an article', async () => {
+    const session = await onboarded();
+    const id = await makeItem(await makeSource());
+    await putInFeed(session.user.id, id);
+
+    await put(session, id, { positionSec: 1 }).expect(422);
+    expect(await progressOf(id)).toEqual([]);
+  });
+
+  it('is 403 for progress until onboarding is complete', async () => {
+    const session = await signIn();
+    const id = await makeVideo();
+    await putInFeed(session.user.id, id);
+
+    const response = await put(session, id, { positionSec: 1 }).expect(403);
+
+    expect(response.body).toMatchObject({ code: 'onboarding_required' });
   });
 
   it('is 403 until onboarding is complete', async () => {

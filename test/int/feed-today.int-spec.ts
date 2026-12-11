@@ -13,6 +13,7 @@ import {
   contentItemTopics,
   feedItems,
   feeds,
+  playbackProgress,
   savedItems,
   sources,
   topics,
@@ -62,6 +63,9 @@ describe('GET /feed/today', () => {
     await db.delete(feedItems).where(inArray(feedItems.feedId, mine));
     await db.delete(feeds).where(inArray(feeds.userId, userIds));
     await db.delete(savedItems).where(inArray(savedItems.userId, userIds));
+    await db
+      .delete(playbackProgress)
+      .where(inArray(playbackProgress.userId, userIds));
     await db.delete(userTopics).where(inArray(userTopics.userId, userIds));
     await db
       .delete(contentItemTopics)
@@ -351,6 +355,7 @@ describe('GET /feed/today', () => {
         state: 'unseen',
         saved: false,
         fullText: true,
+        positionSec: 0,
       },
       expect.objectContaining({
         contentItemId: video,
@@ -373,10 +378,16 @@ describe('GET /feed/today', () => {
     await db
       .insert(savedItems)
       .values({ userId: session.user.id, contentItemId: article });
+    await db.insert(playbackProgress).values({
+      userId: session.user.id,
+      contentItemId: video,
+      positionSec: 125,
+    });
 
     const again = await ready(session);
 
     expect(again.items).toHaveLength(2);
     expect(again.items[0]).toMatchObject({ state: 'hidden', saved: true });
+    expect(again.items.map((i) => i.positionSec)).toEqual([0, 125]);
   });
 });

@@ -10,6 +10,7 @@ import {
   contentItems,
   feedItems,
   feeds,
+  playbackProgress,
   savedItems,
   sources,
   topics,
@@ -151,6 +152,7 @@ export class FeedService {
         },
         topic: { slug: topics.slug, name: topics.name },
         savedId: savedItems.id,
+        positionSec: playbackProgress.positionSec,
       })
       .from(feedItems)
       .innerJoin(contentItems, eq(contentItems.id, feedItems.contentItemId))
@@ -162,6 +164,13 @@ export class FeedService {
         and(
           eq(savedItems.userId, userId),
           eq(savedItems.contentItemId, contentItems.id),
+        ),
+      )
+      .leftJoin(
+        playbackProgress,
+        and(
+          eq(playbackProgress.userId, userId),
+          eq(playbackProgress.contentItemId, contentItems.id),
         ),
       )
       .where(
@@ -203,6 +212,7 @@ export class FeedService {
       saved: row.savedId !== null,
       // FR-9, also for a source that stopped allowing it after extraction.
       fullText: source.allowsFullText && item.extractionStatus === 'extracted',
+      positionSec: row.positionSec ?? 0,
     }));
   }
 }
