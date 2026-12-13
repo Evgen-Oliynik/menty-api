@@ -58,5 +58,63 @@
     "topic": "Puzzles",
     "description": "Puzzles and brain teasers, from crosswords to logic games.",
     "subtopics": []
+  },
+  {
+    "topic": "Tech",
+    "description": "Technology news and ideas: what's new, what works and where it's heading.",
+    "subtopics": [
+      {
+        "name": "AI",
+        "description": "Artificial intelligence and machine learning: new models, research and how people use them."
+      },
+      {
+        "name": "Gadgets",
+        "description": "Phones, wearables and other devices: launches, reviews and hands-on tests."
+      },
+      {
+        "name": "Apps & tools",
+        "description": "Apps, software and productivity tools worth trying, with tips for getting more from them."
+      }
+    ]
+  },
+  {
+    "topic": "Science",
+    "description": "Discoveries and explainers across the sciences, told for curious minds.",
+    "subtopics": [
+      {
+        "name": "Space",
+        "description": "Astronomy and space exploration: missions, planets, stars and the universe."
+      },
+      {
+        "name": "Psychology",
+        "description": "How the mind works: behaviour, emotions, habits and mental health research."
+      },
+      {
+        "name": "Biology",
+        "description": "Life sciences: living things, the human body, genetics and evolution."
+      },
+      {
+        "name": "Physics",
+        "description": "Physics from everyday phenomena to quantum mechanics and the cosmos."
+      }
+    ]
+  },
+  {
+    "topic": "Pets",
+    "description": "Life with animals: care, behaviour and the joy pets bring.",
+    "subtopics": [
+      {
+        "name": "Dogs",
+        "description": "Dogs and their people: breeds, training, health and care."
+      },
+      {
+        "name": "Cats",
+        "description": "Cats and their quirks: behaviour, health and everyday care."
+      },
+      {
+        "name": "Funny animals",
+        "description": "Funny and heartwarming animal moments to lift the mood."
+      }
+    ]
   }
 ]
