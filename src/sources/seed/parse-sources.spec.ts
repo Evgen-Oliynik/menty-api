@@ -45,6 +45,22 @@ describe('parseSources', () => {
     },
   );
 
+  it('accepts a podcast_search term', () => {
+    const feeds = [
+      { connector: 'podcast_search', locator: 'search:deep space' },
+    ];
+    expect(parseSources(file(feeds))[0].feeds[0]).toMatchObject(feeds[0]);
+  });
+
+  it.each(['space', 'search:', 'search: x', 'channel:abc'])(
+    'rejects the podcast_search locator %j, naming it',
+    (locator) => {
+      expect(() =>
+        parseSources(file([{ connector: 'podcast_search', locator }])),
+      ).toThrow(/Bad locator, bbc: podcast_search/);
+    },
+  );
+
   it('rejects an rss locator that is not a URL', () => {
     expect(() =>
       parseSources(file([{ connector: 'rss', locator: 'feed.xml' }])),

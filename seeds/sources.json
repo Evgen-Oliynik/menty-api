@@ -1,34 +1,5 @@
 [
   {
-    "key": "npr",
-    "name": "NPR",
-    "homepage": "https://www.npr.org",
-    "allowsFullText": false,
-    "feeds": [
-      {
-        "connector": "rss",
-        "locator": "https://feeds.npr.org/1039/rss.xml",
-        "topic": "music",
-        "language": "en",
-        "fetchIntervalMinutes": 60
-      },
-      {
-        "connector": "rss",
-        "locator": "https://feeds.npr.org/510306/podcast.xml",
-        "topic": "music",
-        "language": "en",
-        "fetchIntervalMinutes": 360
-      },
-      {
-        "connector": "rss",
-        "locator": "https://feeds.npr.org/510351/podcast.xml",
-        "topic": "nature",
-        "language": "en",
-        "fetchIntervalMinutes": 360
-      }
-    ]
-  },
-  {
     "key": "stereogum",
     "name": "Stereogum",
     "homepage": "https://www.stereogum.com",
@@ -40,51 +11,6 @@
         "topic": "music",
         "language": "en",
         "fetchIntervalMinutes": 60
-      }
-    ]
-  },
-  {
-    "key": "99pi",
-    "name": "99% Invisible",
-    "homepage": "https://99percentinvisible.org",
-    "allowsFullText": false,
-    "feeds": [
-      {
-        "connector": "rss",
-        "locator": "https://feeds.simplecast.com/BqbsxVfO",
-        "topic": "podcasts",
-        "language": "en",
-        "fetchIntervalMinutes": 360
-      }
-    ]
-  },
-  {
-    "key": "hidden-brain",
-    "name": "Hidden Brain",
-    "homepage": "https://hiddenbrain.org",
-    "allowsFullText": false,
-    "feeds": [
-      {
-        "connector": "rss",
-        "locator": "https://feeds.simplecast.com/kwWc0lhf",
-        "topic": "podcasts",
-        "language": "en",
-        "fetchIntervalMinutes": 360
-      }
-    ]
-  },
-  {
-    "key": "this-american-life",
-    "name": "This American Life",
-    "homepage": "https://www.thisamericanlife.org",
-    "allowsFullText": false,
-    "feeds": [
-      {
-        "connector": "rss",
-        "locator": "https://www.thisamericanlife.org/podcast/rss.xml",
-        "topic": "podcasts",
-        "language": "en",
-        "fetchIntervalMinutes": 360
       }
     ]
   },
@@ -152,28 +78,6 @@
         "topic": "nature",
         "language": "en",
         "fetchIntervalMinutes": 60
-      },
-      {
-        "connector": "rss",
-        "locator": "https://podcasts.files.bbci.co.uk/p02nrsjn.rss",
-        "topic": "sport",
-        "language": "en",
-        "fetchIntervalMinutes": 360
-      }
-    ]
-  },
-  {
-    "key": "espn",
-    "name": "ESPN",
-    "homepage": "https://www.espn.com",
-    "allowsFullText": false,
-    "feeds": [
-      {
-        "connector": "rss",
-        "locator": "https://www.espn.com/espn/rss/news",
-        "topic": "sport",
-        "language": "en",
-        "fetchIntervalMinutes": 60
       }
     ]
   },
@@ -202,6 +106,73 @@
         "connector": "rss",
         "locator": "https://lichess.org/blog.atom",
         "topic": "puzzles",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      }
+    ]
+  },
+  {
+    "key": "the-verge",
+    "name": "The Verge",
+    "homepage": "https://www.theverge.com",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://www.theverge.com/rss/index.xml",
+        "topic": "tech",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      }
+    ]
+  },
+  {
+    "key": "sciencedaily",
+    "name": "ScienceDaily",
+    "homepage": "https://www.sciencedaily.com",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://www.sciencedaily.com/rss/mind_brain/psychology.xml",
+        "topic": "science-psychology",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      }
+    ]
+  },
+  {
+    "key": "phys-org",
+    "name": "Phys.org",
+    "homepage": "https://phys.org",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://phys.org/rss-feed/biology-news/",
+        "topic": "science-biology",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "rss",
+        "locator": "https://phys.org/rss-feed/physics-news/",
+        "topic": "science-physics",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      }
+    ]
+  },
+  {
+    "key": "space-com",
+    "name": "Space.com",
+    "homepage": "https://www.space.com",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://www.space.com/feeds/all",
+        "topic": "science-space",
         "language": "en",
         "fetchIntervalMinutes": 60
       }
@@ -282,6 +253,196 @@
         "topic": "puzzles",
         "language": "en",
         "fetchIntervalMinutes": 180
+      }
+    ]
+  },
+  {
+    "key": "apple-podcasts",
+    "name": "Apple Podcasts",
+    "homepage": "https://podcasts.apple.com",
+    "allowsFullText": false,
+    "feeds": [
+      {
+        "connector": "podcast_search",
+        "locator": "search:music",
+        "topic": "music",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:lo-fi music",
+        "topic": "music-lo-fi",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:jazz",
+        "topic": "music-jazz",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:ambient music",
+        "topic": "music-ambient",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:classical music",
+        "topic": "music-classical",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:storytelling",
+        "topic": "podcasts",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:books",
+        "topic": "reading",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:sports",
+        "topic": "sport",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:running",
+        "topic": "sport-running",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:strength training",
+        "topic": "sport-gym",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:yoga",
+        "topic": "sport-yoga",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:nature",
+        "topic": "nature",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:puzzles",
+        "topic": "puzzles",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:technology",
+        "topic": "tech",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:artificial intelligence",
+        "topic": "tech-ai",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:gadgets",
+        "topic": "tech-gadgets",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:productivity apps",
+        "topic": "tech-apps-tools",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:science",
+        "topic": "science",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:space astronomy",
+        "topic": "science-space",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:psychology",
+        "topic": "science-psychology",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:biology",
+        "topic": "science-biology",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:physics",
+        "topic": "science-physics",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:pets",
+        "topic": "pets",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:dogs",
+        "topic": "pets-dogs",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:cats",
+        "topic": "pets-cats",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:funny animals",
+        "topic": "pets-funny-animals",
+        "language": "en",
+        "fetchIntervalMinutes": 720
       }
     ]
   }

@@ -16,6 +16,7 @@ import {
 import * as schema from '../db/schema/index.js';
 import { EmbeddingService } from '../embedding/embedding.service.js';
 import { DbApiQuota } from './connectors/api-quota.js';
+import { PodcastSearchConnector } from './connectors/podcast-search.connector.js';
 import { RssConnector } from './connectors/rss.connector.js';
 import { YoutubeConnector } from './connectors/youtube.connector.js';
 import { runIngest } from './ingest-run.js';
@@ -47,6 +48,7 @@ try {
     db,
     connectors: {
       rss: new RssConnector(),
+      podcast_search: new PodcastSearchConnector(),
       youtube_api: new YoutubeConnector(
         new DbApiQuota(db, env.YOUTUBE_DAILY_UNITS),
         env.YOUTUBE_API_KEY,

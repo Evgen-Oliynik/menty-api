@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export interface SeedFeed {
-  connector: 'rss' | 'youtube_api';
+  connector: 'rss' | 'youtube_api' | 'podcast_search';
   locator: string;
   /** A topic slug, or `null` for a feed that is not about one topic. */
   topic: string | null;
@@ -25,7 +25,7 @@ const MAX_LANGUAGE = 8;
 const httpUrl = z.url({ protocol: /^https?$/ });
 
 const feedSchema = z.strictObject({
-  connector: z.enum(['rss', 'youtube_api']),
+  connector: z.enum(['rss', 'youtube_api', 'podcast_search']),
   locator: z.string().trim().min(1),
   topic: z.string().min(1).optional(),
   language: z.string().min(1).max(MAX_LANGUAGE).optional(),
@@ -52,6 +52,11 @@ function locatorProblem(connector: string, locator: string): string | null {
     return httpUrl.safeParse(locator).success
       ? null
       : 'an rss locator is an http(s) URL';
+  }
+  if (connector === 'podcast_search') {
+    return /^search:\S/.test(locator)
+      ? null
+      : 'a podcast_search locator is `search:<term>`';
   }
   return /^(channel|search):\S/.test(locator) &&
     (locator.startsWith('search:') || /^channel:[\w-]+$/.test(locator))

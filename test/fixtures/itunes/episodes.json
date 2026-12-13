@@ -1,0 +1,49 @@
+{
+  "resultCount": 4,
+  "results": [
+    {
+      "wrapperType": "podcastEpisode",
+      "kind": "podcast-episode",
+      "trackId": 1000806343469,
+      "trackName": "Black Holes to Mirror Life",
+      "trackViewUrl": "https://podcasts.apple.com/us/podcast/black-holes/id1835369742?i=1000806343469",
+      "collectionId": 1835369742,
+      "collectionName": "Deep Dive: Space Mysteries",
+      "collectionViewUrl": "https://itunes.apple.com/us/podcast/deep-dive/id1835369742",
+      "episodeGuid": "545b0a0f-3856-4276-af17-495753c56949",
+      "episodeUrl": "https://anchor.fm/s/108666918/podcast/play/130441376/episode.m4a",
+      "episodeFileExtension": "m4a",
+      "episodeContentType": "audio",
+      "trackTimeMillis": 3107000,
+      "releaseDate": "2026-12-08T09:00:00Z",
+      "artworkUrl60": "https://is1-ssl.mzstatic.com/image/thumb/a/60x60bb.jpg",
+      "artworkUrl600": "https://is1-ssl.mzstatic.com/image/thumb/a/600x600bb.jpg",
+      "genres": [{ "name": "Astronomy", "id": "1538" }],
+      "description": "<p>Why <b>black holes</b> &amp; mirror life matter.</p>"
+    },
+    {
+      "wrapperType": "podcastEpisode",
+      "trackId": 1000700000001,
+      "trackName": "No guid, mp3",
+      "episodeUrl": "https://cdn.example.com/ep.mp3",
+      "episodeFileExtension": "mp3",
+      "episodeContentType": "audio",
+      "releaseDate": "not a date"
+    },
+    {
+      "wrapperType": "podcastEpisode",
+      "trackId": 1000700000002,
+      "trackName": "A video episode",
+      "episodeUrl": "https://cdn.example.com/ep.mp4",
+      "episodeFileExtension": "mp4",
+      "episodeContentType": "video"
+    },
+    {
+      "wrapperType": "podcastEpisode",
+      "trackId": 1000700000003,
+      "trackName": "No audio URL",
+      "episodeFileExtension": "mp3",
+      "episodeContentType": "audio"
+    }
+  ]
+}

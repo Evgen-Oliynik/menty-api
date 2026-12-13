@@ -102,8 +102,13 @@ defined:
 To add a feed, append it to its source's `feeds` (or add a source), then run
 `pnpm seed:sources`. A second run changes nothing.
 
-- `connector` is `rss` (the locator is the feed URL) or `youtube_api` (the
-  locator is `channel:<channelId>` or `search:<query>`).
+- `connector` is `rss` (the locator is the feed URL), `youtube_api` (the
+  locator is `channel:<channelId>` or `search:<query>`) or `podcast_search`
+  (the locator is `search:<term>`: podcast episodes from the keyless iTunes
+  Search API, US storefront, 50 per fetch). Podcasts come only from
+  `podcast_search`, not from podcast RSS feeds. The API allows about 20
+  calls a minute and answers more with 403, which fails the fetch and backs the
+  feed off, so keep these feeds' interval long.
 - `topic` is a topic slug (`nature`, `music-lo-fi`) that `pnpm seed:topics`
   already created, or absent. `language` and `fetchIntervalMinutes` (default 60) are optional.
 - Check the URL answers with valid RSS or Atom before adding it.
@@ -112,7 +117,7 @@ To add a feed, append it to its source's `feeds` (or add a source), then run
 - A feed or a source removed from the file is deactivated, not deleted. A
   feed is identified by `(connector, locator)`, so changing a locator is a
   removal plus a new feed.
-- An unknown topic slug, a malformed `youtube_api` locator or a duplicate
+- An unknown topic slug, a malformed `youtube_api` or `podcast_search` locator or a duplicate
   locator stops the command and names the entry; nothing is written.
 - An icon is `seeds/source-icons/<key>.svg`. When the file exists, the seed
   sets `sources.icon_url` to `/source-icons/<key>.svg` (a path on this API),
