@@ -15,36 +15,6 @@
     ]
   },
   {
-    "key": "aeon",
-    "name": "Aeon",
-    "homepage": "https://aeon.co",
-    "allowsFullText": false,
-    "feeds": [
-      {
-        "connector": "rss",
-        "locator": "https://aeon.co/feed.rss",
-        "topic": "reading",
-        "language": "en",
-        "fetchIntervalMinutes": 60
-      }
-    ]
-  },
-  {
-    "key": "marginalian",
-    "name": "The Marginalian",
-    "homepage": "https://www.themarginalian.org",
-    "allowsFullText": false,
-    "feeds": [
-      {
-        "connector": "rss",
-        "locator": "https://www.themarginalian.org/feed/",
-        "topic": "reading",
-        "language": "en",
-        "fetchIntervalMinutes": 60
-      }
-    ]
-  },
-  {
     "key": "lithub",
     "name": "Literary Hub",
     "homepage": "https://lithub.com",
@@ -67,45 +37,22 @@
     "feeds": [
       {
         "connector": "rss",
-        "locator": "https://feeds.bbci.co.uk/sport/rss.xml",
-        "topic": "sport",
+        "locator": "https://feeds.bbci.co.uk/news/rss.xml",
+        "topic": "reading",
         "language": "en",
         "fetchIntervalMinutes": 60
       },
       {
         "connector": "rss",
         "locator": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
-        "topic": "nature",
+        "topic": "science",
         "language": "en",
         "fetchIntervalMinutes": 60
-      }
-    ]
-  },
-  {
-    "key": "chess-com",
-    "name": "Chess.com",
-    "homepage": "https://www.chess.com",
-    "allowsFullText": false,
-    "feeds": [
+      },
       {
         "connector": "rss",
-        "locator": "https://www.chess.com/rss/news",
-        "topic": "puzzles",
-        "language": "en",
-        "fetchIntervalMinutes": 60
-      }
-    ]
-  },
-  {
-    "key": "lichess",
-    "name": "Lichess",
-    "homepage": "https://lichess.org",
-    "allowsFullText": false,
-    "feeds": [
-      {
-        "connector": "rss",
-        "locator": "https://lichess.org/blog.atom",
-        "topic": "puzzles",
+        "locator": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "topic": "tech",
         "language": "en",
         "fetchIntervalMinutes": 60
       }
@@ -120,7 +67,41 @@
       {
         "connector": "rss",
         "locator": "https://www.theverge.com/rss/index.xml",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      },
+      {
+        "connector": "rss",
+        "locator": "https://www.theverge.com/rss/tech/index.xml",
         "topic": "tech",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      },
+      {
+        "connector": "rss",
+        "locator": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+        "topic": "tech-ai",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      },
+      {
+        "connector": "rss",
+        "locator": "https://www.theverge.com/rss/gadgets/index.xml",
+        "topic": "tech-gadgets",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      },
+      {
+        "connector": "rss",
+        "locator": "https://www.theverge.com/rss/science/index.xml",
+        "topic": "science",
+        "language": "en",
+        "fetchIntervalMinutes": 60
+      },
+      {
+        "connector": "rss",
+        "locator": "https://www.theverge.com/rss/space/index.xml",
+        "topic": "science-space",
         "language": "en",
         "fetchIntervalMinutes": 60
       }
@@ -132,6 +113,27 @@
     "homepage": "https://www.sciencedaily.com",
     "allowsFullText": false,
     "feeds": [
+      {
+        "connector": "rss",
+        "locator": "https://www.sciencedaily.com/rss/top/science.xml",
+        "topic": "science",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "rss",
+        "locator": "https://www.sciencedaily.com/rss/top/technology.xml",
+        "topic": "tech",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "rss",
+        "locator": "https://www.sciencedaily.com/rss/top/environment.xml",
+        "topic": "nature",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
       {
         "connector": "rss",
         "locator": "https://www.sciencedaily.com/rss/mind_brain/psychology.xml",
@@ -149,6 +151,13 @@
     "feeds": [
       {
         "connector": "rss",
+        "locator": "https://phys.org/rss-feed/",
+        "topic": "science",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "rss",
         "locator": "https://phys.org/rss-feed/biology-news/",
         "topic": "science-biology",
         "language": "en",
@@ -158,6 +167,13 @@
         "connector": "rss",
         "locator": "https://phys.org/rss-feed/physics-news/",
         "topic": "science-physics",
+        "language": "en",
+        "fetchIntervalMinutes": 180
+      },
+      {
+        "connector": "rss",
+        "locator": "https://phys.org/rss-feed/space-news/",
+        "topic": "science-space",
         "language": "en",
         "fetchIntervalMinutes": 180
       }
@@ -186,73 +202,199 @@
     "feeds": [
       {
         "connector": "youtube_api",
-        "locator": "channel:UC4eYXhJI4-7wSWc8UNRwD4A",
-        "topic": "music",
-        "language": "en",
-        "fetchIntervalMinutes": 180
-      },
-      {
-        "connector": "youtube_api",
-        "locator": "channel:UCsXVk37bltHxD1rDPwtNM8Q",
-        "topic": "nature",
-        "language": "en",
-        "fetchIntervalMinutes": 180
-      },
-      {
-        "connector": "youtube_api",
-        "locator": "channel:UCQHX6ViZmPsWiYSFAyS0a3Q",
-        "topic": "puzzles",
-        "language": "en",
-        "fetchIntervalMinutes": 180
-      },
-      {
-        "connector": "youtube_api",
-        "locator": "channel:UCsooa4yRKGN_zEE8iknghZA",
-        "topic": "reading",
-        "language": "en",
-        "fetchIntervalMinutes": 180
-      },
-      {
-        "connector": "youtube_api",
-        "locator": "search:music live sessions",
-        "topic": "music",
-        "language": "en",
-        "fetchIntervalMinutes": 180
-      },
-      {
-        "connector": "youtube_api",
-        "locator": "search:podcast full episode",
+        "locator": "search:podcast",
         "topic": "podcasts",
         "language": "en",
-        "fetchIntervalMinutes": 180
+        "fetchIntervalMinutes": 720
       },
       {
         "connector": "youtube_api",
         "locator": "search:book essays",
         "topic": "reading",
         "language": "en",
-        "fetchIntervalMinutes": 180
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:live music session",
+        "topic": "music",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:music lo-fi",
+        "topic": "music-lo-fi",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:music jazz",
+        "topic": "music-jazz",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:music ambient",
+        "topic": "music-ambient",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:music classical",
+        "topic": "music-classical",
+        "language": "en",
+        "fetchIntervalMinutes": 720
       },
       {
         "connector": "youtube_api",
         "locator": "search:sports highlights",
         "topic": "sport",
         "language": "en",
-        "fetchIntervalMinutes": 180
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:running training",
+        "topic": "sport-running",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:strength training gym",
+        "topic": "sport-gym",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:yoga practice",
+        "topic": "sport-yoga",
+        "language": "en",
+        "fetchIntervalMinutes": 720
       },
       {
         "connector": "youtube_api",
         "locator": "search:nature documentary",
         "topic": "nature",
         "language": "en",
-        "fetchIntervalMinutes": 180
+        "fetchIntervalMinutes": 720
       },
       {
         "connector": "youtube_api",
-        "locator": "search:logic puzzles",
-        "topic": "puzzles",
+        "locator": "search:sounds of nature",
+        "topic": "nature-sounds-of-nature",
         "language": "en",
-        "fetchIntervalMinutes": 180
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:landscapes scenery 4k",
+        "topic": "nature-landscapes",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:wildlife nature",
+        "topic": "nature-wildlife",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:technology news",
+        "topic": "tech",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:artificial intelligence ai",
+        "topic": "tech-ai",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:gadgets reviews",
+        "topic": "tech-gadgets",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:new technology",
+        "topic": "tech-new-tech",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:science explained",
+        "topic": "science",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:space astronomy",
+        "topic": "science-space",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:psychology explained",
+        "topic": "science-psychology",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:biology explained",
+        "topic": "science-biology",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:physics explained",
+        "topic": "science-physics",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:pet care tips",
+        "topic": "pets",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:dog training",
+        "topic": "pets-dogs",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:cat behavior",
+        "topic": "pets-cats",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "youtube_api",
+        "locator": "search:funny animals",
+        "topic": "pets-funny-animals",
+        "language": "en",
+        "fetchIntervalMinutes": 720
       }
     ]
   },
@@ -262,6 +404,20 @@
     "homepage": "https://podcasts.apple.com",
     "allowsFullText": false,
     "feeds": [
+      {
+        "connector": "podcast_search",
+        "locator": "search:storytelling",
+        "topic": "podcasts",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:books",
+        "topic": "reading",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
       {
         "connector": "podcast_search",
         "locator": "search:music",
@@ -294,20 +450,6 @@
         "connector": "podcast_search",
         "locator": "search:classical music",
         "topic": "music-classical",
-        "language": "en",
-        "fetchIntervalMinutes": 720
-      },
-      {
-        "connector": "podcast_search",
-        "locator": "search:storytelling",
-        "topic": "podcasts",
-        "language": "en",
-        "fetchIntervalMinutes": 720
-      },
-      {
-        "connector": "podcast_search",
-        "locator": "search:books",
-        "topic": "reading",
         "language": "en",
         "fetchIntervalMinutes": 720
       },
@@ -348,8 +490,22 @@
       },
       {
         "connector": "podcast_search",
-        "locator": "search:puzzles",
-        "topic": "puzzles",
+        "locator": "search:nature sounds",
+        "topic": "nature-sounds-of-nature",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:national parks",
+        "topic": "nature-landscapes",
+        "language": "en",
+        "fetchIntervalMinutes": 720
+      },
+      {
+        "connector": "podcast_search",
+        "locator": "search:wildlife",
+        "topic": "nature-wildlife",
         "language": "en",
         "fetchIntervalMinutes": 720
       },
@@ -376,8 +532,8 @@
       },
       {
         "connector": "podcast_search",
-        "locator": "search:productivity apps",
-        "topic": "tech-apps-tools",
+        "locator": "search:emerging technology",
+        "topic": "tech-new-tech",
         "language": "en",
         "fetchIntervalMinutes": 720
       },

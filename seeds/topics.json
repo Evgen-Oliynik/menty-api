@@ -1,5 +1,15 @@
 [
   {
+    "topic": "Podcasts",
+    "description": "Spoken-word podcasts: conversations, storytelling and long-form shows.",
+    "subtopics": []
+  },
+  {
+    "topic": "Reading",
+    "description": "Books, essays, long reads and news that reward slow attention.",
+    "subtopics": []
+  },
+  {
     "topic": "Music",
     "description": "Listening to and exploring music of every genre, from albums to live sets.",
     "subtopics": [
@@ -22,16 +32,6 @@
     ]
   },
   {
-    "topic": "Podcasts",
-    "description": "Spoken-word podcasts: conversations, storytelling and long-form shows.",
-    "subtopics": []
-  },
-  {
-    "topic": "Reading",
-    "description": "Books, essays and long reads that reward slow attention.",
-    "subtopics": []
-  },
-  {
     "topic": "Sport",
     "description": "Sport and physical activity, from training to the games themselves.",
     "subtopics": [
@@ -52,12 +52,20 @@
   {
     "topic": "Nature",
     "description": "The natural world: landscapes, wildlife, hiking and time outdoors.",
-    "subtopics": []
-  },
-  {
-    "topic": "Puzzles",
-    "description": "Puzzles and brain teasers, from crosswords to logic games.",
-    "subtopics": []
+    "subtopics": [
+      {
+        "name": "Sounds of nature",
+        "description": "Relaxing natural soundscapes, from rain and rivers to birdsong and wind."
+      },
+      {
+        "name": "Landscapes",
+        "description": "Beautiful landscapes and scenery from around the world."
+      },
+      {
+        "name": "Wildlife",
+        "description": "Animals in their habitats: behaviour, conservation and photography."
+      }
+    ]
   },
   {
     "topic": "Tech",
@@ -72,8 +80,8 @@
         "description": "Phones, wearables and other devices: launches, reviews and hands-on tests."
       },
       {
-        "name": "Apps & tools",
-        "description": "Apps, software and productivity tools worth trying, with tips for getting more from them."
+        "name": "New tech",
+        "description": "Emerging technologies and trends, from robotics to space exploration."
       }
     ]
   },
