@@ -1,0 +1,1 @@
+ALTER TABLE "source_feeds" ADD COLUMN "is_general" boolean DEFAULT false NOT NULL;

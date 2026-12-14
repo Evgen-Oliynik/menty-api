@@ -61,6 +61,8 @@ export const sourceFeeds = pgTable(
       .notNull()
       .default(60),
     isActive: boolean('is_active').notNull().default(true),
+    /** A source's front page or all-news feed, not one of its topic feeds. */
+    isGeneral: boolean('is_general').notNull().default(false),
     etag: text('etag'),
     lastModified: text('last_modified'),
     lastFetchedAt: timestamptz('last_fetched_at'),

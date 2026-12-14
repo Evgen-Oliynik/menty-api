@@ -22,10 +22,22 @@ describe('parseSources', () => {
             topic: 'nature',
             language: null,
             fetchIntervalMinutes: 60,
+            general: false,
           },
         ],
       },
     ]);
+  });
+
+  it('accepts the general flag', () => {
+    const [source] = parseSources(file([{ ...rss, general: true }]));
+    expect(source.feeds[0].general).toBe(true);
+  });
+
+  it.each(['true', 1, null])('rejects a general flag of %o', (general) => {
+    expect(() => parseSources(file([{ ...rss, general }]))).toThrow(
+      /Invalid sources file[\s\S]*general/,
+    );
   });
 
   it('accepts both youtube_api locator forms', () => {
@@ -100,5 +112,12 @@ describe('parseSources', () => {
       await readFile(join(defaultSeedsDir, 'sources.json'), 'utf8'),
     );
     expect(sources.length).toBeGreaterThan(0);
+    const general = sources.flatMap((source) =>
+      source.feeds.filter((feed) => feed.general).map((feed) => feed.locator),
+    );
+    expect(general).toEqual([
+      'https://feeds.bbci.co.uk/news/rss.xml',
+      'https://www.theverge.com/rss/index.xml',
+    ]);
   });
 });

@@ -39,7 +39,8 @@
         "connector": "rss",
         "locator": "https://feeds.bbci.co.uk/news/rss.xml",
         "language": "en",
-        "fetchIntervalMinutes": 60
+        "fetchIntervalMinutes": 60,
+        "general": true
       },
       {
         "connector": "rss",
@@ -67,7 +68,8 @@
         "connector": "rss",
         "locator": "https://www.theverge.com/rss/index.xml",
         "language": "en",
-        "fetchIntervalMinutes": 60
+        "fetchIntervalMinutes": 60,
+        "general": true
       },
       {
         "connector": "rss",

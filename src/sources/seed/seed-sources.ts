@@ -113,6 +113,7 @@ export function seedSources(
           topicId: feed.topic === null ? null : topicIds.get(feed.topic)!,
           language: feed.language,
           fetchIntervalMinutes: feed.fetchIntervalMinutes,
+          isGeneral: feed.general,
         };
         const feedRow = existingFeeds.get(`${feed.connector} ${feed.locator}`);
         if (!feedRow) {
@@ -134,6 +135,7 @@ export function seedSources(
           feedRow.topicId !== feedValues.topicId ||
           feedRow.language !== feedValues.language ||
           feedRow.fetchIntervalMinutes !== feedValues.fetchIntervalMinutes ||
+          feedRow.isGeneral !== feedValues.isGeneral ||
           !feedRow.isActive
         ) {
           await tx

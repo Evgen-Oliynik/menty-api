@@ -7,6 +7,8 @@ export interface SeedFeed {
   topic: string | null;
   language: string | null;
   fetchIntervalMinutes: number;
+  /** A source's front page or all-news feed, not one of its topic feeds. */
+  general: boolean;
 }
 
 export interface SeedSource {
@@ -30,6 +32,7 @@ const feedSchema = z.strictObject({
   topic: z.string().min(1).optional(),
   language: z.string().min(1).max(MAX_LANGUAGE).optional(),
   fetchIntervalMinutes: z.number().int().min(1).default(60),
+  general: z.boolean().default(false),
 });
 
 const fileSchema = z.array(
@@ -99,6 +102,7 @@ export function parseSources(json: string): SeedSource[] {
         topic: feed.topic ?? null,
         language: feed.language ?? null,
         fetchIntervalMinutes: feed.fetchIntervalMinutes,
+        general: feed.general,
       };
     });
     return {

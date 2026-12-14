@@ -120,6 +120,29 @@ describe('sources seed', () => {
     expect(await db.select().from(sourceFeeds)).toHaveLength(2);
   });
 
+  it('writes the general flag, and changes it on a re-seed', async () => {
+    const url = 'https://a.example/rss';
+    const flag = async () => {
+      const [row] = await db
+        .select()
+        .from(sourceFeeds)
+        .where(eq(sourceFeeds.locator, url));
+      return row.isGeneral;
+    };
+    const withFlag = (general: boolean) => [
+      { ...bbc, feeds: [feed(url, { general })] },
+    ];
+
+    await run(withFlag(true));
+    expect(await flag()).toBe(true);
+
+    expect(await run(withFlag(false))).toMatchObject({ feedsUpdated: 1 });
+    expect(await flag()).toBe(false);
+
+    expect(await run(withFlag(true))).toMatchObject({ feedsUpdated: 1 });
+    expect(await flag()).toBe(true);
+  });
+
   it('names the feed with an unknown topic and writes nothing', async () => {
     await expect(
       run([
