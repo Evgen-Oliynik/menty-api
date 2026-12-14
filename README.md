@@ -74,6 +74,21 @@ topic without a file has no icon. The API serves the files as they are at
 `GET /topic-icons/<slug>.svg`, which clients may cache for a day; adding one
 needs no re-seed.
 
+## Content filters
+
+`seeds/filters.json` holds the hidden concepts (`games`, `heavy`) that keep
+posts out of a feed, each `{ "key", "description", "threshold" }`. Nobody
+follows or sees them. After editing the file, and on a new database:
+
+```sh
+pnpm seed:filters                 # applies the file to DATABASE_URL
+```
+
+A description is embedded with `EMBEDDING_PROVIDER`, as a topic is, and again
+only when it or the model changes. A filter removed from the file is
+deactivated, not deleted. A post at least `threshold` similar to a filter
+counts as that concept.
+
 ## Sources and feeds
 
 `seeds/sources.json` is the only place sources and the feeds we gather from are

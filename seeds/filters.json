@@ -1,0 +1,12 @@
+[
+  {
+    "key": "games",
+    "description": "Video games and gaming: game releases, reviews, consoles, esports and the games industry.",
+    "threshold": 0.84
+  },
+  {
+    "key": "heavy",
+    "description": "Distressing news: war, terrorism, disasters, violent crime, death tolls, political conflict and outrage.",
+    "threshold": 0.84
+  }
+]
