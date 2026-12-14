@@ -60,7 +60,7 @@ export const userTopics = pgTable(
   {
     userId: uuid('user_id')
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     topicId: uuid('topic_id')
       .notNull()
       .references(() => topics.id),

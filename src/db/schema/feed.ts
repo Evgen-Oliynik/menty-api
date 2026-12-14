@@ -55,7 +55,7 @@ export const feeds = pgTable(
     id: primaryId(),
     userId: uuid('user_id')
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     /** The user's calendar day this feed is for. */
     localDate: date('local_date', { mode: 'string' }).notNull(),
     version: smallint('version').notNull().default(1),
@@ -83,7 +83,7 @@ export const feedItems = pgTable(
     id: primaryId(),
     feedId: uuid('feed_id')
       .notNull()
-      .references(() => feeds.id),
+      .references(() => feeds.id, { onDelete: 'cascade' }),
     position: smallint('position').notNull(),
     kind: feedItemKind('kind').notNull(),
     contentItemId: uuid('content_item_id').references(() => contentItems.id),
@@ -130,11 +130,13 @@ export const contentInteractions = pgTable(
       .generatedByDefaultAsIdentity(),
     userId: uuid('user_id')
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     contentItemId: uuid('content_item_id')
       .notNull()
       .references(() => contentItems.id),
-    feedItemId: uuid('feed_item_id').references(() => feedItems.id),
+    feedItemId: uuid('feed_item_id').references(() => feedItems.id, {
+      onDelete: 'cascade',
+    }),
     type: interactionType('type').notNull(),
     meta: jsonb('meta'),
     createdAt: createdAt(),
@@ -151,7 +153,7 @@ export const savedItems = pgTable(
     id: primaryId(),
     userId: uuid('user_id')
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     contentItemId: uuid('content_item_id').references(() => contentItems.id),
     /** No foreign key until the `practices` table exists. */
     practiceId: uuid('practice_id'),
@@ -179,7 +181,7 @@ export const playbackProgress = pgTable(
     id: primaryId(),
     userId: uuid('user_id')
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     contentItemId: uuid('content_item_id').references(() => contentItems.id),
     /** No foreign key until the `practices` table exists. */
     practiceId: uuid('practice_id'),

@@ -102,6 +102,7 @@ export class AuthService {
       .update(authSessions)
       .set({
         refreshTokenHash: nextHash,
+        lastUsedAt: new Date(),
         expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
       })
       .where(

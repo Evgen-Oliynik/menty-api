@@ -127,6 +127,13 @@
       "when": 1797261777466,
       "tag": "0017_wellbeing_goal",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797265411884,
+      "tag": "0018_auth_identities",
+      "breakpoints": true
     }
   ]
 }

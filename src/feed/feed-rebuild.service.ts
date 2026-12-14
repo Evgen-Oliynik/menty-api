@@ -67,11 +67,19 @@ export class FeedRebuildService {
     }
   }
 
-  /** Does nothing when today has no feed, as after midnight. */
+  /** Does nothing when today has no feed, as after midnight, or no user. */
   async rebuild(userId: string): Promise<void> {
     const today = await this.activeFeedDate(this.db, userId);
-    if (today) {
+    if (!today) return;
+    try {
       await this.builder.build(userId, today, 'topics_changed');
+    } catch (error) {
+      // The user may have been deleted while the feed was being built.
+      const [user] = await this.db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, userId));
+      if (user) throw error;
     }
   }
 

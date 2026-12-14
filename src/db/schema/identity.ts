@@ -10,6 +10,7 @@ import {
   smallint,
   text,
   time,
+  unique,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -38,13 +39,43 @@ export const users = pgTable('users', {
   deletedAt: timestamptz('deleted_at'),
 });
 
+export const authProvider = pgEnum('auth_provider', [
+  'apple',
+  'google',
+  'email',
+]);
+
+/** A way to sign in to a user: a provider and that provider's ID for them. */
+export const authIdentities = pgTable(
+  'auth_identities',
+  {
+    id: primaryId(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    provider: authProvider('provider').notNull(),
+    /** Apple's or Google's `sub`, or the normalised email. */
+    providerUserId: varchar('provider_user_id', { length: 255 }).notNull(),
+    email: varchar('email', { length: 320 }),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    /** Apple's, used only to revoke it on delete. NULL for other providers. */
+    providerRefreshToken: text('provider_refresh_token'),
+    createdAt: createdAt(),
+    lastUsedAt: timestamptz('last_used_at'),
+  },
+  (table) => [
+    unique().on(table.provider, table.providerUserId),
+    index().on(table.userId),
+  ],
+);
+
 export const devices = pgTable(
   'devices',
   {
     id: primaryId(),
     userId: uuid('user_id')
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     platform: devicePlatform('platform').notNull(),
     pushToken: text('push_token').unique(),
     appVersion: varchar('app_version', { length: 32 }),
@@ -61,12 +92,13 @@ export const authSessions = pgTable(
     id: primaryId(),
     userId: uuid('user_id')
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     deviceId: uuid('device_id').references(() => devices.id),
     refreshTokenHash: varchar('refresh_token_hash', { length: 128 })
       .notNull()
       .unique(),
     createdAt: createdAt(),
+    lastUsedAt: timestamptz('last_used_at').notNull().defaultNow(),
     expiresAt: timestamptz('expires_at').notNull(),
     revokedAt: timestamptz('revoked_at'),
   },
@@ -93,7 +125,7 @@ export const authRotatedTokens = pgTable(
 export const userSettings = pgTable('user_settings', {
   userId: uuid('user_id')
     .primaryKey()
-    .references(() => users.id),
+    .references(() => users.id, { onDelete: 'cascade' }),
   feedMaxItems: smallint('feed_max_items').notNull().default(30),
   feedDeliveryTime: time('feed_delivery_time').notNull().default('18:00'),
   quietHoursStart: time('quiet_hours_start').default('23:00'),
@@ -111,7 +143,7 @@ export const onboardingAnswers = pgTable(
   {
     userId: uuid('user_id')
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     questionKey: varchar('question_key', { length: 48 }).notNull(),
     answer: jsonb('answer').notNull(),
     answeredAt: timestamptz('answered_at').notNull().defaultNow(),

@@ -83,7 +83,7 @@ export const userSources = pgTable(
   {
     userId: uuid('user_id')
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     sourceId: uuid('source_id')
       .notNull()
       .references(() => sources.id),

@@ -38,7 +38,7 @@ export const usageSessions = pgTable(
     clientSessionId: uuid('client_session_id').notNull().unique(),
     userId: uuid('user_id')
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     deviceId: uuid('device_id').references(() => devices.id),
     surface: usageSurface('surface').notNull(),
     format: contentFormat('format'),
@@ -62,7 +62,7 @@ export const usageLimits = pgTable(
     id: primaryId(),
     userId: uuid('user_id')
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     scope: limitScope('scope').notNull(),
     dailySeconds: integer('daily_seconds').notNull(),
     updatedAt: updatedAt(),
