@@ -3,17 +3,21 @@ import { JwtService } from '@nestjs/jwt';
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { DB, type Db } from '../db/db.module.js';
 import {
+  authIdentities,
   authRotatedTokens,
   authSessions,
   devices,
   users,
   userSettings,
 } from '../db/schema/index.js';
+import { AccountsService, type Identity } from './accounts.service.js';
 import type {
   AnonymousSignInRequest,
   AuthResponse,
+  SignInResponse,
   TokenPair,
 } from './auth.dto.js';
+import type { AuthContext } from './current-auth.decorator.js';
 import {
   createRefreshToken,
   hashRefreshToken,
@@ -29,6 +33,7 @@ export class AuthService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly jwt: JwtService,
+    private readonly accounts: AccountsService,
   ) {}
 
   /** A new anonymous user, its settings, device and session, or none of them. */
@@ -67,8 +72,114 @@ export class AuthService {
         id: user.id,
         isAnonymous: user.isAnonymous,
         onboardingCompleted: user.onboardingCompletedAt !== null,
+        displayName: user.displayName,
+        email: null,
       },
     };
+  }
+
+  /**
+   * Signs the current user in with a verified identity and answers with a new
+   * token pair: of the current session, or of a new one when the user was
+   * merged into an existing account.
+   */
+  async signInWithIdentity(
+    { userId, sessionId }: AuthContext,
+    identity: Identity,
+  ): Promise<SignInResponse> {
+    const refreshToken = createRefreshToken();
+    const nextHash = hashRefreshToken(refreshToken);
+
+    const result = await this.db.transaction(async (tx) => {
+      // Read before the sign-in: a merge deletes both rows with the user. The
+      // lock holds off a refresh of this session until the new token is in.
+      const [current] = await tx
+        .select({ hash: authSessions.refreshTokenHash })
+        .from(authSessions)
+        .where(
+          and(eq(authSessions.id, sessionId), isNull(authSessions.revokedAt)),
+        )
+        .for('update');
+      if (!current) throw new UnauthorizedException();
+      const [device] = await tx
+        .select({
+          platform: devices.platform,
+          pushToken: devices.pushToken,
+          appVersion: devices.appVersion,
+          osVersion: devices.osVersion,
+        })
+        .from(authSessions)
+        .innerJoin(devices, eq(devices.id, authSessions.deviceId))
+        .where(eq(authSessions.id, sessionId));
+
+      const { userId: accountId, switched } = await this.accounts.signIn(tx, {
+        currentUserId: userId,
+        currentSessionId: sessionId,
+        identity,
+      });
+
+      let session: string;
+      if (switched) {
+        session = await this.openSession(tx, accountId, device, nextHash);
+      } else {
+        const rotated = await this.rotate(tx, current.hash, nextHash);
+        if (!rotated) throw new UnauthorizedException();
+        session = rotated.id;
+      }
+
+      const [user] = await tx
+        .select({
+          isAnonymous: users.isAnonymous,
+          onboardingCompletedAt: users.onboardingCompletedAt,
+          displayName: users.displayName,
+          email: authIdentities.email,
+        })
+        .from(users)
+        .innerJoin(authIdentities, eq(authIdentities.userId, users.id))
+        .where(eq(users.id, accountId));
+      return { accountId, session, switched, user };
+    });
+
+    const { accountId, session, switched, user } = result;
+    return {
+      accessToken: await this.signAccessToken(accountId, session),
+      refreshToken,
+      user: {
+        id: accountId,
+        isAnonymous: user.isAnonymous,
+        onboardingCompleted: user.onboardingCompletedAt !== null,
+        displayName: user.displayName,
+        email: user.email,
+      },
+      switched,
+    };
+  }
+
+  /** A device, when the phone had one, and a session on it for the user. */
+  private async openSession(
+    tx: Tx,
+    userId: string,
+    device: Omit<typeof devices.$inferInsert, 'userId'> | undefined,
+    refreshTokenHash: string,
+  ): Promise<string> {
+    let deviceId: string | null = null;
+    if (device) {
+      const [copy] = await tx
+        .insert(devices)
+        .values({ ...device, userId })
+        .returning({ id: devices.id });
+      deviceId = copy.id;
+    }
+    const [session] = await tx
+      .insert(authSessions)
+      .values({
+        userId,
+        deviceId,
+        refreshTokenHash,
+        expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+      })
+      .returning({ id: authSessions.id });
+    return session.id;
   }
 
   /**

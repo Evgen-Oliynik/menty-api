@@ -8,6 +8,12 @@ import { AccountsService } from './accounts.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
+import {
+  GOOGLE_JWKS_URL,
+  GOOGLE_VERIFIER_OPTIONS,
+  GoogleTokenVerifier,
+  type GoogleVerifierOptions,
+} from './providers/google-token-verifier.js';
 import { ACCESS_TOKEN_TTL_SECONDS } from './tokens.js';
 
 @Module({
@@ -35,6 +41,17 @@ import { ACCESS_TOKEN_TTL_SECONDS } from './tokens.js';
   providers: [
     AccountsService,
     AuthService,
+    GoogleTokenVerifier,
+    {
+      provide: GOOGLE_VERIFIER_OPTIONS,
+      inject: [ConfigService],
+      useFactory: (
+        config: ConfigService<Env, true>,
+      ): GoogleVerifierOptions => ({
+        jwksUrl: GOOGLE_JWKS_URL,
+        clientId: config.get('GOOGLE_WEB_CLIENT_ID', { infer: true }),
+      }),
+    },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
   exports: [AccountsService],

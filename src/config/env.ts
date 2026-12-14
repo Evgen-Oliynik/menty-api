@@ -16,6 +16,8 @@ export const envSchema = z.object({
   JOBS_ENABLED: z.enum(['true', 'false']).transform((v) => v === 'true'),
   // `local`: transformers.js runs the model; `fake`: hash vectors, no model.
   EMBEDDING_PROVIDER: z.enum(['local', 'fake']),
+  // The audience of Google ID tokens; without it Google sign-in answers 503.
+  GOOGLE_WEB_CLIENT_ID: z.string().optional(),
   // Without a key the YouTube connector makes no request (see .env.example).
   YOUTUBE_API_KEY: z.string().optional(),
   // Digits only; below YouTube's 10,000 free units a day, for headroom.

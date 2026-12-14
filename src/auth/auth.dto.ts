@@ -51,6 +51,16 @@ export class AuthUser {
 
   @ApiProperty()
   onboardingCompleted!: boolean;
+
+  @ApiProperty({ type: String, nullable: true })
+  displayName!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'From the sign-in; null for an anonymous user',
+  })
+  email!: string | null;
 }
 
 export class TokenPair {
@@ -64,4 +74,20 @@ export class TokenPair {
 export class AuthResponse extends TokenPair {
   @ApiProperty({ type: AuthUser })
   user!: AuthUser;
+}
+
+export class GoogleSignInRequest {
+  @ApiProperty({ description: 'The ID token Google Sign-In gave the app' })
+  @IsString()
+  @IsNotEmpty()
+  idToken!: string;
+}
+
+/** The answer of every sign-in with a provider. */
+export class SignInResponse extends AuthResponse {
+  @ApiProperty({
+    description:
+      'True when the account already existed: the anonymous user was merged into it and no longer exists',
+  })
+  switched!: boolean;
 }

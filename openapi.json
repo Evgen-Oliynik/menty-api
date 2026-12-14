@@ -126,6 +126,15 @@
       },
       "AuthUser": {
         "properties": {
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "description": "From the sign-in; null for an anonymous user",
+            "nullable": true,
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -140,7 +149,9 @@
         "required": [
           "id",
           "isAnonymous",
-          "onboardingCompleted"
+          "onboardingCompleted",
+          "displayName",
+          "email"
         ],
         "type": "object"
       },
@@ -590,6 +601,18 @@
           "localDate",
           "deliveryTime",
           "deliversAt"
+        ],
+        "type": "object"
+      },
+      "GoogleSignInRequest": {
+        "properties": {
+          "idToken": {
+            "description": "The ID token Google Sign-In gave the app",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idToken"
         ],
         "type": "object"
       },
@@ -1321,6 +1344,32 @@
         ],
         "type": "object"
       },
+      "SignInResponse": {
+        "properties": {
+          "accessToken": {
+            "description": "JWT, valid for 15 minutes",
+            "type": "string"
+          },
+          "refreshToken": {
+            "description": "Opaque, valid for 90 days, works once",
+            "type": "string"
+          },
+          "switched": {
+            "description": "True when the account already existed: the anonymous user was merged into it and no longer exists",
+            "type": "boolean"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AuthUser"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "user",
+          "switched"
+        ],
+        "type": "object"
+      },
       "SourceResponse": {
         "properties": {
           "enabled": {
@@ -1556,6 +1605,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/google": {
+      "post": {
+        "operationId": "AuthController_signInWithGoogle",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponse"
                 }
               }
             },

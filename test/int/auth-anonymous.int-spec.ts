@@ -78,6 +78,8 @@ describe('anonymous auth', () => {
       id: user.id,
       isAnonymous: true,
       onboardingCompleted: false,
+      displayName: null,
+      email: null,
     });
     expect(
       await db.select().from(users).where(eq(users.id, user.id)),

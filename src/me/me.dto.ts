@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { IsNotEmpty, IsString, MaxLength, ValidateIf } from 'class-validator';
 import { AuthUser } from '../auth/auth.dto.js';
 import { IsIanaTimeZone } from '../common/time/is-iana-time-zone.js';
@@ -24,7 +24,7 @@ export class UpdateMeRequest {
   locale?: string;
 }
 
-export class MeResponse extends AuthUser {
+export class MeResponse extends OmitType(AuthUser, ['displayName', 'email']) {
   @ApiProperty({
     description: 'IANA time zone name',
     example: 'Europe/Kyiv',
