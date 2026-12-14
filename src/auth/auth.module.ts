@@ -106,6 +106,6 @@ import { ACCESS_TOKEN_TTL_SECONDS } from './tokens.js';
     },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
-  exports: [AccountsService],
+  exports: [AccountsService, AppleClient],
 })
 export class AuthModule {}

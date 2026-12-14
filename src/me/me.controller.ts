@@ -1,5 +1,13 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
-import { ApiOkResponse } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+} from '@nestjs/common';
+import { ApiNoContentResponse, ApiOkResponse } from '@nestjs/swagger';
 import {
   CurrentAuth,
   type AuthContext,
@@ -24,5 +32,12 @@ export class MeController {
     @Body() body: UpdateMeRequest,
   ): Promise<MeResponse> {
     return this.me.update(auth.userId, body);
+  }
+
+  @Delete()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse()
+  delete(@CurrentAuth() auth: AuthContext): Promise<void> {
+    return this.me.delete(auth.userId);
   }
 }

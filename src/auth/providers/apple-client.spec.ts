@@ -65,12 +65,37 @@ describe('AppleClient', () => {
     expect(payload.exp).toBeGreaterThan(payload.iat!);
   });
 
+  it('revokes a refresh token as this app', async () => {
+    fetch.mockResolvedValue(new Response(null, { status: 200 }));
+
+    await new AppleClient(options).revoke('apple-refresh');
+
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe('https://appleid.apple.com/auth/revoke');
+    const form = Object.fromEntries(init?.body as URLSearchParams);
+    expect(form).toMatchObject({
+      client_id: 'com.menty.app',
+      token: 'apple-refresh',
+      token_type_hint: 'refresh_token',
+    });
+    await jwtVerify(form.client_secret, publicKey);
+  });
+
+  it('throws when Apple refuses to revoke', async () => {
+    answer(400, { error: 'invalid_client' });
+
+    await expect(
+      new AppleClient(options).revoke('apple-refresh'),
+    ).rejects.toThrow(/^Apple answered 400 invalid_client$/);
+  });
+
   it.each(['teamId', 'keyId', 'privateKey'] as const)(
     'makes no request without %s',
     async (name) => {
       const client = new AppleClient({ ...options, [name]: undefined });
 
       await expect(client.exchangeCode('the-code')).resolves.toBeUndefined();
+      await client.revoke('apple-refresh');
       expect(fetch).not.toHaveBeenCalled();
     },
   );

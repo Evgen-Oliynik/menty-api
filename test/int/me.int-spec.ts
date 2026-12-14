@@ -6,7 +6,11 @@ import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import type { AuthResponse } from '../../src/auth/auth.dto.js';
 import { DB, type Db } from '../../src/db/db.module.js';
-import { users, userSettings } from '../../src/db/schema/index.js';
+import {
+  authIdentities,
+  users,
+  userSettings,
+} from '../../src/db/schema/index.js';
 import type { MeResponse } from '../../src/me/me.dto.js';
 
 describe('me', () => {
@@ -59,6 +63,9 @@ describe('me', () => {
     timezone: 'Europe/Kyiv',
     locale: 'en-US',
     onboardingCompleted: false,
+    displayName: null,
+    email: null,
+    createdAt: expect.any(String) as string,
     ...changes,
   });
 
@@ -106,6 +113,39 @@ describe('me', () => {
     const response = await getMe(session.accessToken).expect(200);
 
     expect(response.body).toEqual(meOf(session, { onboardingCompleted: true }));
+  });
+
+  it('GET and PATCH answer with the name, email and join date', async () => {
+    const session = await signIn();
+    const userId = session.user.id;
+    await db
+      .update(users)
+      .set({
+        isAnonymous: false,
+        displayName: 'Ada Lovelace',
+        createdAt: new Date('2026-03-04T05:06:07.000Z'),
+      })
+      .where(eq(users.id, userId));
+    await db.insert(authIdentities).values({
+      userId,
+      provider: 'google',
+      providerUserId: `google-${userId}`,
+      email: 'ada@example.com',
+    });
+    const expected = meOf(session, {
+      isAnonymous: false,
+      displayName: 'Ada Lovelace',
+      email: 'ada@example.com',
+      createdAt: '2026-03-04T05:06:07.000Z',
+    });
+
+    expect((await getMe(session.accessToken).expect(200)).body).toEqual(
+      expected,
+    );
+    const patched = await patchMe(session.accessToken, {
+      locale: 'uk-UA',
+    }).expect(200);
+    expect(patched.body).toEqual({ ...expected, locale: 'uk-UA' });
   });
 
   it('PATCH changes only the given fields, of the caller only', async () => {

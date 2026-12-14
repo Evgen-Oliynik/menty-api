@@ -877,6 +877,19 @@
       },
       "MeResponse": {
         "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "email": {
+            "description": "From the sign-in; null for an anonymous user",
+            "nullable": true,
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -901,8 +914,11 @@
           "id",
           "isAnonymous",
           "onboardingCompleted",
+          "displayName",
+          "email",
           "timezone",
-          "locale"
+          "locale",
+          "createdAt"
         ],
         "type": "object"
       },
@@ -2589,6 +2605,28 @@
       }
     },
     "/me": {
+      "delete": {
+        "operationId": "MeController_delete",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Me"
+        ]
+      },
       "get": {
         "operationId": "MeController_get",
         "parameters": [],
