@@ -26,6 +26,9 @@ export const envSchema = z.object({
     .transform(Number),
   // Cosine similarity from which an item is linked to a topic by embedding.
   TOPIC_LINK_THRESHOLD: z.coerce.number().min(0).max(1).default(0.82),
+  // With the News drain, a general-feed item needs an embedding link this
+  // similar to a followed topic to stay in the feed.
+  GENERAL_NEWS_TOPIC_THRESHOLD: z.coerce.number().min(0).max(1).default(0.86),
 });
 
 export type Env = z.infer<typeof envSchema>;

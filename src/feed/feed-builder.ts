@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   and,
   asc,
@@ -15,8 +16,10 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
+import type { Env } from '../config/env.js';
 import { DB, type Db } from '../db/db.module.js';
 import {
+  contentFilters,
   contentItems,
   contentItemTopics,
   feedItems,
@@ -24,12 +27,14 @@ import {
   feedTrigger,
   onboardingAnswers,
   savedItems,
+  sourceFeeds,
   sources,
   topics,
   userSettings,
   userSources,
   userTopics,
 } from '../db/schema/index.js';
+import { FILTER_KEYS } from '../filters/filter-keys.js';
 import type { Answers } from '../onboarding/answers.js';
 import {
   ALGORITHM_VERSION,
@@ -38,7 +43,6 @@ import {
   reasons,
   type Candidate,
   type CandidateLink,
-  type FollowedTopic,
   type Profile,
 } from './ranking/index.js';
 
@@ -46,6 +50,10 @@ export type FeedTrigger = (typeof feedTrigger.enumValues)[number];
 export type Feed = typeof feeds.$inferSelect;
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** The ranking's profile, plus the answers that keep items out of the feed. */
+type BuilderProfile = Profile &
+  Pick<typeof userSettings.$inferSelect, 'drainCategories' | 'wellbeingGoal'>;
 
 const DAY_MS = 86_400_000;
 
@@ -62,7 +70,10 @@ export const lockUserFeed = async (tx: Tx, userId: string): Promise<void> => {
 
 @Injectable()
 export class FeedBuilder {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(ConfigService) private readonly config: ConfigService<Env, true>,
+  ) {}
 
   /**
    * Writes the next version of the user's feed for `localDate`. A rebuild
@@ -97,7 +108,7 @@ export class FeedBuilder {
       const candidates = await this.candidates(
         tx,
         userId,
-        profile.followed,
+        profile,
         kept.flatMap((k) => k.item.contentItemId ?? []),
         now,
       );
@@ -188,11 +199,17 @@ export class FeedBuilder {
     ];
   }
 
-  private async profile(tx: Tx, userId: string, now: Date): Promise<Profile> {
+  private async profile(
+    tx: Tx,
+    userId: string,
+    now: Date,
+  ): Promise<BuilderProfile> {
     const [settings] = await tx
       .select({
         itemLimit: userSettings.feedMaxItems,
         preferredFormats: userSettings.preferredFormats,
+        drainCategories: userSettings.drainCategories,
+        wellbeingGoal: userSettings.wellbeingGoal,
       })
       .from(userSettings)
       .where(eq(userSettings.userId, userId));
@@ -225,11 +242,74 @@ export class FeedBuilder {
     };
   }
 
+  /**
+   * The general-feed rule of the News drain: not from a general feed, unless
+   * the item's embedding links it closely to a followed topic or a subtopic.
+   */
+  private notGeneralNews(tx: Tx, followedIds: string[]) {
+    return or(
+      // Also true for an item with no feed.
+      notExists(
+        tx
+          .select({ one: sql`1` })
+          .from(sourceFeeds)
+          .where(
+            and(
+              eq(sourceFeeds.id, contentItems.sourceFeedId),
+              eq(sourceFeeds.isGeneral, true),
+            ),
+          ),
+      ),
+      exists(
+        tx
+          .select({ one: sql`1` })
+          .from(contentItemTopics)
+          .innerJoin(topics, eq(topics.id, contentItemTopics.topicId))
+          .where(
+            and(
+              eq(contentItemTopics.contentItemId, contentItems.id),
+              eq(contentItemTopics.method, 'embedding'),
+              gte(
+                contentItemTopics.score,
+                this.config.get('GENERAL_NEWS_TOPIC_THRESHOLD', {
+                  infer: true,
+                }),
+              ),
+              eq(topics.isActive, true),
+              or(
+                inArray(topics.id, followedIds),
+                inArray(topics.parentId, followedIds),
+              ),
+            ),
+          ),
+      ),
+    );
+  }
+
+  /**
+   * Not at or above the threshold of an active filter in `keys`. A filter or an
+   * item without an embedding gives a NULL similarity, so it hides nothing.
+   */
+  private notFiltered(tx: Tx, keys: string[]) {
+    return notExists(
+      tx
+        .select({ one: sql`1` })
+        .from(contentFilters)
+        .where(
+          and(
+            inArray(contentFilters.key, keys),
+            eq(contentFilters.isActive, true),
+            sql`1 - (${contentItems.embedding} <=> ${contentFilters.embedding}) >= ${contentFilters.threshold}`,
+          ),
+        ),
+    );
+  }
+
   /** FR-20: what may enter the feed, with its links to the related topics. */
   private async candidates(
     tx: Tx,
     userId: string,
-    followed: readonly FollowedTopic[],
+    { followed, drainCategories, wellbeingGoal }: BuilderProfile,
     keptIds: string[],
     now: Date,
   ): Promise<Candidate[]> {
@@ -250,6 +330,11 @@ export class FeedBuilder {
         ),
       );
     const relatedIds = related.map((t) => t.id);
+
+    const filterKeys = [
+      ...(drainCategories?.includes('games') ? [FILTER_KEYS.games] : []),
+      ...(wellbeingGoal === 'anxiety' ? [FILTER_KEYS.heavy] : []),
+    ];
 
     const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS);
     const { candidateWindowDays, excludeInteractedDays } = rankingConfig;
@@ -297,6 +382,10 @@ export class FeedBuilder {
           sql`coalesce(${userSources.enabled}, ${sources.defaultEnabled})`,
           or(...inWindow),
           notInArray(contentItems.id, keptIds),
+          drainCategories?.includes('news')
+            ? this.notGeneralNews(tx, ids)
+            : undefined,
+          filterKeys.length > 0 ? this.notFiltered(tx, filterKeys) : undefined,
           exists(
             tx
               .select({ one: sql`1` })

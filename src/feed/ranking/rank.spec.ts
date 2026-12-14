@@ -96,7 +96,7 @@ describe('topicId', () => {
 describe('config', () => {
   // A change to any value below must come with a new ALGORITHM_VERSION.
   it('is pinned to the algorithm version', () => {
-    expect(ALGORITHM_VERSION).toBe('v1');
+    expect(ALGORITHM_VERSION).toBe('v2');
     expect(rankingConfig).toEqual({
       weights: {
         topicMatch: 0.4,

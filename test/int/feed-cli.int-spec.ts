@@ -1,7 +1,9 @@
+import { ConfigService } from '@nestjs/config';
 import { eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import { localDate } from '../../src/common/time/local-date.js';
+import type { Env } from '../../src/config/env.js';
 import type { Db } from '../../src/db/db.module.js';
 import * as schema from '../../src/db/schema/index.js';
 import { runFeedBuild } from '../../src/feed/feed-build-run.js';
@@ -29,8 +31,15 @@ describe('feed:build', () => {
   const itemIds: string[] = [];
   let lines: string[];
 
+  // No drain in these tests, so no threshold is read.
+  const config = new ConfigService<Env, true>();
   const run = (id: string) =>
-    runFeedBuild({ db, userId: id, print: (line) => lines.push(line) });
+    runFeedBuild({
+      db,
+      config,
+      userId: id,
+      print: (line) => lines.push(line),
+    });
 
   beforeAll(async () => {
     // As the command connects, without the app.

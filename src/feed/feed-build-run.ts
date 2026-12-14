@@ -1,12 +1,15 @@
+import type { ConfigService } from '@nestjs/config';
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { localDate } from '../common/time/local-date.js';
+import type { Env } from '../config/env.js';
 import type { Db } from '../db/db.module.js';
 import { contentItems, feedItems, users } from '../db/schema/index.js';
 import { FeedBuilder } from './feed-builder.js';
 
 export interface FeedBuildRunOptions {
   db: Db;
+  config: ConfigService<Env, true>;
   userId: string;
   print: (line: string) => void;
 }
@@ -15,7 +18,7 @@ export interface FeedBuildRunOptions {
 export async function runFeedBuild(
   options: FeedBuildRunOptions,
 ): Promise<void> {
-  const { db, userId, print } = options;
+  const { db, config, userId, print } = options;
   // Postgres would reject anything but a uuid with an error of its own.
   const [user] = z.uuid().safeParse(userId).success
     ? await db
@@ -32,7 +35,7 @@ export async function runFeedBuild(
     throw new Error(`User ${userId} has not completed onboarding`);
   }
 
-  const feed = await new FeedBuilder(db).build(
+  const feed = await new FeedBuilder(db, config).build(
     userId,
     localDate(user, new Date()),
     'topics_changed',

@@ -1,8 +1,9 @@
 /**
  * Every weight and window of the feed ranking (FR-21, FR-22). Changing a value
- * here changes `ALGORITHM_VERSION`; `rank.spec.ts` pins both together.
+ * here changes `ALGORITHM_VERSION`; `rank.spec.ts` pins both together. So does
+ * a change to what the builder lets in (`v2`: the quiz answers hide items).
  */
-export const ALGORITHM_VERSION = 'v1';
+export const ALGORITHM_VERSION = 'v2';
 
 export const rankingConfig = {
   weights: {

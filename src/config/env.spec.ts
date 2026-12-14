@@ -30,6 +30,7 @@ describe('validateEnv', () => {
       JOBS_ENABLED: true,
       YOUTUBE_DAILY_UNITS: 9000,
       TOPIC_LINK_THRESHOLD: 0.82,
+      GENERAL_NEWS_TOPIC_THRESHOLD: 0.86,
     });
   });
 
@@ -61,6 +62,8 @@ describe('validateEnv', () => {
     ['JOBS_ENABLED', ''],
     ['YOUTUBE_DAILY_UNITS', ''],
     ['YOUTUBE_DAILY_UNITS', '-5'],
+    ['GENERAL_NEWS_TOPIC_THRESHOLD', '1.1'],
+    ['GENERAL_NEWS_TOPIC_THRESHOLD', '-0.1'],
   ])('names %s when it is %o', (name, value) => {
     expect(() => validateEnv({ ...valid, [name]: value })).toThrow(`${name}:`);
   });

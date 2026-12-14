@@ -1,15 +1,19 @@
 import type { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { AppModule } from '../../src/app.module.js';
+import type { Env } from '../../src/config/env.js';
 import { DB, type Db } from '../../src/db/db.module.js';
 import {
+  contentFilters,
   contentItems,
   contentItemTopics,
   feedItems,
   feeds,
   onboardingAnswers,
   savedItems,
+  sourceFeeds,
   sources,
   topics,
   users,
@@ -17,11 +21,29 @@ import {
   userSources,
   userTopics,
 } from '../../src/db/schema/index.js';
+import { FILTER_KEYS } from '../../src/filters/filter-keys.js';
 import { FeedBuilder } from '../../src/feed/feed-builder.js';
 import { JobQueue } from '../../src/jobs/job-queue.js';
 
 const DATE = '2026-12-10';
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+
+/** A unit vector whose cosine similarity to `axis(i)` is `similarity`. */
+const near = (i: number, similarity: number) => {
+  const vector = new Array<number>(384).fill(0);
+  vector[i] = similarity;
+  vector[383] = Math.sqrt(1 - similarity ** 2);
+  return vector;
+};
+const axis = (i: number) => near(i, 1);
+/** A vector whose similarity to `axis(i)`, i < 2, is exactly 0.5 in floats. */
+const half = (i: number) =>
+  new Array<number>(384)
+    .fill(0)
+    .map((_, k) => Number(k === i || (k >= 2 && k < 5)));
+/** The axes of the two filters' embeddings. */
+const GAMES = 0;
+const HEAVY = 1;
 
 describe('FeedBuilder', () => {
   let app: INestApplication;
@@ -77,6 +99,10 @@ describe('FeedBuilder', () => {
       .delete(contentItemTopics)
       .where(inArray(contentItemTopics.contentItemId, itemIds));
     await db.delete(contentItems).where(inArray(contentItems.id, itemIds));
+    await db.delete(contentFilters);
+    await db
+      .delete(sourceFeeds)
+      .where(inArray(sourceFeeds.sourceId, sourceIds));
     // Subtopics were made after their parents.
     for (const id of [...topicIds].reverse()) {
       await db.delete(topics).where(eq(topics.id, id));
@@ -193,7 +219,7 @@ describe('FeedBuilder', () => {
       status: 'ready',
       itemLimit: 30,
       topicsSnapshot: [topic],
-      algorithmVersion: 'v1',
+      algorithmVersion: 'v2',
       supersededAt: null,
     });
     expect(feed.generatedAt).toBeInstanceOf(Date);
@@ -417,5 +443,215 @@ describe('FeedBuilder', () => {
 
     expect(feed.status).toBe('ready');
     expect(await itemsOf(feed.id)).toEqual([]);
+  });
+
+  describe('the quiz answers', () => {
+    let NEWS: number;
+    beforeAll(() => {
+      NEWS = app
+        .get<ConfigService<Env, true>>(ConfigService)
+        .get('GENERAL_NEWS_TOPIC_THRESHOLD', { infer: true });
+    });
+
+    const answer = (
+      userId: string,
+      set: Pick<
+        Partial<typeof userSettings.$inferInsert>,
+        'drainCategories' | 'wellbeingGoal'
+      >,
+    ) =>
+      db.update(userSettings).set(set).where(eq(userSettings.userId, userId));
+
+    const makeFilter = (
+      key: string,
+      i: number,
+      extra: Partial<typeof contentFilters.$inferInsert> = {},
+    ) =>
+      db.insert(contentFilters).values({
+        key,
+        description: key,
+        // Exact as a float4, so an item can sit just at it.
+        threshold: 0.5,
+        embedding: axis(i),
+        ...extra,
+      });
+
+    const makeFilters = async () => {
+      await makeFilter(FILTER_KEYS.games, GAMES);
+      await makeFilter(FILTER_KEYS.heavy, HEAVY);
+    };
+
+    /** An item from a source's feed, general by default. */
+    const makeFeedItem = async (topicId: string, isGeneral = true) => {
+      const id = await makeItem(topicId);
+      const [{ sourceId }] = await db
+        .select({ sourceId: contentItems.sourceId })
+        .from(contentItems)
+        .where(eq(contentItems.id, id));
+      const [{ id: sourceFeedId }] = await db
+        .insert(sourceFeeds)
+        .values({
+          sourceId,
+          connector: 'rss',
+          locator: `https://example.com/${tag}/${count}.xml`,
+          isGeneral,
+        })
+        .returning({ id: sourceFeeds.id });
+      await db
+        .update(contentItems)
+        .set({ sourceFeedId })
+        .where(eq(contentItems.id, id));
+      return id;
+    };
+
+    /** Makes the item's link to `topicId` an embedding one, with this score. */
+    const link = (contentItemId: string, topicId: string, score: number) =>
+      db
+        .insert(contentItemTopics)
+        .values({ contentItemId, topicId, score, method: 'embedding' })
+        .onConflictDoUpdate({
+          target: [contentItemTopics.contentItemId, contentItemTopics.topicId],
+          set: { score, method: 'embedding' },
+        });
+
+    const built = async (userId: string) =>
+      (
+        await contentOf((await builder.build(userId, DATE, 'scheduled')).id)
+      ).sort();
+
+    it('hides general-feed items with the News drain', async () => {
+      const topic = await makeTopic('sleep');
+      const userId = await makeUser([topic]);
+      await answer(userId, { drainCategories: ['news'] });
+      const general = await makeFeedItem(topic);
+      const below = await makeFeedItem(topic);
+      await link(below, topic, NEWS - 0.001);
+      const at = await makeFeedItem(topic);
+      await link(at, topic, NEWS);
+      const topical = await makeFeedItem(topic, false);
+      const noFeed = await makeItem(topic);
+
+      expect(await built(userId)).toEqual([at, topical, noFeed].sort());
+      expect(await built(userId)).not.toContain(general);
+    });
+
+    it('excepts a followed topic and its subtopic, not its parent', async () => {
+      const parent = await makeTopic('health');
+      const followed = await makeTopic('sleep', parent);
+      const child = await makeTopic('naps', followed);
+      const userId = await makeUser([followed]);
+      await answer(userId, { drainCategories: ['news'] });
+      const byFollowed = await makeFeedItem(followed);
+      await link(byFollowed, followed, 0.9);
+      const byChild = await makeFeedItem(followed);
+      await link(byChild, child, 0.9);
+      const byParent = await makeFeedItem(followed);
+      await link(byParent, parent, 0.9);
+
+      expect(await built(userId)).toEqual([byFollowed, byChild].sort());
+    });
+
+    it.each([
+      ['the Games drain', { drainCategories: ['games' as const] }, GAMES],
+      ['the anxiety goal', { wellbeingGoal: 'anxiety' as const }, HEAVY],
+    ])('applies its filter for %s', async (_name, set, i) => {
+      await makeFilters();
+      const topic = await makeTopic('sleep');
+      const userId = await makeUser([topic]);
+      await answer(userId, set);
+      const below = await makeItem(topic, { embedding: near(i, 0.499) });
+      await makeItem(topic, { embedding: half(i) });
+      const other = await makeItem(topic, { embedding: axis(1 - i) });
+      const noEmbedding = await makeItem(topic);
+
+      expect(await built(userId)).toEqual([below, other, noEmbedding].sort());
+    });
+
+    it.each([
+      ['missing', null],
+      ['inactive', { isActive: false }],
+      ['not embedded', { embedding: null }],
+    ])('hides nothing when the filter is %s', async (_name, filter) => {
+      if (filter) await makeFilter(FILTER_KEYS.games, GAMES, filter);
+      const topic = await makeTopic('sleep');
+      const userId = await makeUser([topic]);
+      await answer(userId, { drainCategories: ['games'] });
+      const game = await makeItem(topic, { embedding: axis(GAMES) });
+
+      expect(await built(userId)).toEqual([game]);
+    });
+
+    it('combines the rules', async () => {
+      await makeFilters();
+      const topic = await makeTopic('sleep');
+      const userId = await makeUser([topic]);
+      await answer(userId, {
+        drainCategories: ['news', 'games'],
+        wellbeingGoal: 'anxiety',
+      });
+      await makeFeedItem(topic);
+      await makeItem(topic, { embedding: axis(GAMES) });
+      await makeItem(topic, { embedding: axis(HEAVY) });
+      // The news exception does not lift a filter.
+      const linkedGame = await makeFeedItem(topic);
+      await link(linkedGame, topic, 0.9);
+      await db
+        .update(contentItems)
+        .set({ embedding: axis(GAMES) })
+        .where(eq(contentItems.id, linkedGame));
+      const calm = await makeItem(topic, { embedding: axis(2) });
+
+      expect(await built(userId)).toEqual([calm]);
+    });
+
+    it.each([
+      ['no answers', {}],
+      [
+        'other answers',
+        {
+          drainCategories: ['social' as const],
+          wellbeingGoal: 'sleep' as const,
+        },
+      ],
+    ])('hides nothing with %s', async (_name, set) => {
+      await makeFilters();
+      const topic = await makeTopic('sleep');
+      const userId = await makeUser([topic]);
+      if (Object.keys(set).length > 0) await answer(userId, set);
+      const all = [
+        await makeFeedItem(topic),
+        await makeItem(topic, { embedding: axis(GAMES) }),
+        await makeItem(topic, { embedding: axis(HEAVY) }),
+      ];
+
+      expect(await built(userId)).toEqual(all.sort());
+    });
+
+    it('keeps the items the user touched, though a rule now applies', async () => {
+      await makeFilters();
+      const topic = await makeTopic('sleep');
+      const userId = await makeUser([topic]);
+      const seen = await makeFeedItem(topic);
+      const done = await makeItem(topic, { embedding: axis(GAMES) });
+      const hidden = await makeItem(topic, { embedding: axis(HEAVY) });
+      const saved = await makeItem(topic, { embedding: axis(GAMES) });
+      const unseen = await makeItem(topic, { embedding: axis(HEAVY) });
+      const first = await builder.build(userId, DATE, 'scheduled');
+      const at = daysAgo(0.01);
+      await mark(first.id, seen, { state: 'seen', seenAt: at });
+      await mark(first.id, done, { state: 'done', doneAt: at });
+      await mark(first.id, hidden, { state: 'hidden', hiddenAt: at });
+      await db.insert(savedItems).values({ userId, contentItemId: saved });
+      await answer(userId, {
+        drainCategories: ['news', 'games'],
+        wellbeingGoal: 'anxiety',
+      });
+
+      const second = await builder.build(userId, DATE, 'topics_changed');
+
+      const kept = (await contentOf(second.id)).sort();
+      expect(kept).toEqual([seen, done, hidden, saved].sort());
+      expect(kept).not.toContain(unseen);
+    });
   });
 });
