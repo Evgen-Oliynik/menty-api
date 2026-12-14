@@ -10,6 +10,7 @@ import {
   authIdentities,
   authProvider,
   contentInteractions,
+  emailOtps,
   playbackProgress,
   savedItems,
   topics,
@@ -140,6 +141,21 @@ export class AccountsService {
           ),
         );
     }
+    // Sign-in codes are kept by address, not by user, so no cascade finds them.
+    await tx.delete(emailOtps).where(
+      inArray(
+        emailOtps.email,
+        tx
+          .select({ email: authIdentities.providerUserId })
+          .from(authIdentities)
+          .where(
+            and(
+              eq(authIdentities.userId, userId),
+              eq(authIdentities.provider, 'email'),
+            ),
+          ),
+      ),
+    );
     await tx.delete(users).where(eq(users.id, userId));
   }
 

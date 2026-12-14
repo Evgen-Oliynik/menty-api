@@ -1,11 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  IsEmail,
   IsIn,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
@@ -126,6 +128,25 @@ export class AppleSignInRequest {
   @ValidateNested()
   @Type(() => AppleFullName)
   fullName?: AppleFullName | null;
+}
+
+/** Trimmed and lowercased: the form an email account is identified by. */
+const normalizeEmail = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim().toLowerCase() : value;
+
+export class EmailStartRequest {
+  @ApiProperty({ maxLength: 254, example: 'ada@example.com' })
+  @Transform(normalizeEmail)
+  @IsEmail()
+  // The longest address that exists; it fits `provider_user_id`.
+  @MaxLength(254)
+  email!: string;
+}
+
+export class EmailVerifyRequest extends EmailStartRequest {
+  @ApiProperty({ pattern: '^\\d{6}$', example: '042917' })
+  @Matches(/^\d{6}$/)
+  code!: string;
 }
 
 /** The answer of every sign-in with a provider. */

@@ -7,6 +7,13 @@ import type { Env } from '../config/env.js';
 import { AccountsService } from './accounts.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { EmailCodeService } from './email/email-code.service.js';
+import { EMAIL_SENDER } from './email/email-sender.js';
+import {
+  SMTP_OPTIONS,
+  SmtpEmailSender,
+  type SmtpOptions,
+} from './email/smtp-email-sender.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import {
   APPLE_CLIENT_OPTIONS,
@@ -81,6 +88,20 @@ import { ACCESS_TOKEN_TTL_SECONDS } from './tokens.js';
         teamId: config.get('APPLE_TEAM_ID', { infer: true }),
         keyId: config.get('APPLE_KEY_ID', { infer: true }),
         privateKey: config.get('APPLE_PRIVATE_KEY', { infer: true }),
+      }),
+    },
+    EmailCodeService,
+    { provide: EMAIL_SENDER, useClass: SmtpEmailSender },
+    {
+      provide: SMTP_OPTIONS,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>): SmtpOptions => ({
+        host: config.get('SMTP_HOST', { infer: true }),
+        port: config.get('SMTP_PORT', { infer: true }),
+        secure: config.get('SMTP_SECURE', { infer: true }),
+        user: config.get('SMTP_USER', { infer: true }),
+        pass: config.get('SMTP_PASS', { infer: true }),
+        from: config.get('MAIL_FROM', { infer: true }),
       }),
     },
     { provide: APP_GUARD, useClass: JwtAuthGuard },

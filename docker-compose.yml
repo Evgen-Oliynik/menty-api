@@ -37,6 +37,13 @@ services:
     volumes:
       - minio-data:/data
 
+  # Catches the mail the API sends in development; nothing leaves the machine.
+  mailpit:
+    image: axllent/mailpit:v1.28
+    ports:
+      - '127.0.0.1:1025:1025' # SMTP
+      - '127.0.0.1:8025:8025' # web UI
+
 volumes:
   db-data:
   minio-data:

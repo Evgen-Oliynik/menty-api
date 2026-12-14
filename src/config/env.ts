@@ -24,6 +24,17 @@ export const envSchema = z.object({
   APPLE_TEAM_ID: z.string().optional(),
   APPLE_KEY_ID: z.string().optional(),
   APPLE_PRIVATE_KEY: z.string().optional(),
+  // The mail server for sign-in codes; without the host and the sender address
+  // email sign-in answers 503.
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  MAIL_FROM: z.string().optional(),
   // Without a key the YouTube connector makes no request (see .env.example).
   YOUTUBE_API_KEY: z.string().optional(),
   // Digits only; below YouTube's 10,000 free units a day, for headroom.

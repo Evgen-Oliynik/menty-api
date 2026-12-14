@@ -16,13 +16,14 @@ cp .env.example .env              # an older .env: add the variables it lacks
 ## Local services
 
 ```sh
-docker compose up -d --wait      # Postgres 18 + pgvector, and MinIO
+docker compose up -d --wait      # Postgres 18 + pgvector, MinIO and Mailpit
 pnpm db:migrate                  # apply drizzle/ to DATABASE_URL
 ```
 
 Postgres listens on `127.0.0.1:5432`, MinIO on `:9000` with its console on
 http://127.0.0.1:9001 (`MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`). Data lives in
-named volumes; `docker compose down -v` deletes it.
+named volumes; `docker compose down -v` deletes it. Mailpit catches the sign-in
+code emails: SMTP on `:1025`, inbox at http://127.0.0.1:8025.
 
 Schema files are in `src/db/schema/`, one per ERD group, re-exported from its
 `index.ts`. After changing one, `pnpm db:generate` writes the migration into

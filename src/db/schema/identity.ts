@@ -69,6 +69,22 @@ export const authIdentities = pgTable(
   ],
 );
 
+/** One row per sign-in code sent by email. Only the hash of a code is kept. */
+export const emailOtps = pgTable(
+  'email_otps',
+  {
+    id: primaryId(),
+    email: varchar('email', { length: 320 }).notNull(),
+    codeHash: varchar('code_hash', { length: 128 }).notNull(),
+    expiresAt: timestamptz('expires_at').notNull(),
+    /** Wrong tries. */
+    attempts: smallint('attempts').notNull().default(0),
+    consumedAt: timestamptz('consumed_at'),
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.email, table.createdAt)],
+);
+
 export const devices = pgTable(
   'devices',
   {

@@ -134,6 +134,13 @@
       "when": 1797265411884,
       "tag": "0018_auth_identities",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797269887227,
+      "tag": "0019_email_otps",
+      "breakpoints": true
     }
   ]
 }

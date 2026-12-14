@@ -7,12 +7,18 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import {
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   AnonymousSignInRequest,
   AppleSignInRequest,
   AuthResponse,
+  EmailStartRequest,
+  EmailVerifyRequest,
   GoogleSignInRequest,
   RefreshRequest,
   SignInResponse,
@@ -20,6 +26,7 @@ import {
 } from './auth.dto.js';
 import { AuthService } from './auth.service.js';
 import { CurrentAuth, type AuthContext } from './current-auth.decorator.js';
+import { EmailCodeService } from './email/email-code.service.js';
 import { AppleClient } from './providers/apple-client.js';
 import { AppleTokenVerifier } from './providers/apple-token-verifier.js';
 import { GoogleTokenVerifier } from './providers/google-token-verifier.js';
@@ -35,6 +42,7 @@ export class AuthController {
     private readonly google: GoogleTokenVerifier,
     private readonly apple: AppleTokenVerifier,
     private readonly appleClient: AppleClient,
+    private readonly emailCodes: EmailCodeService,
   ) {}
 
   @Public()
@@ -90,6 +98,29 @@ export class AuthController {
       ...identity,
       displayName: displayName || undefined,
       providerRefreshToken,
+    });
+  }
+
+  @Post('email/start')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse()
+  startEmailSignIn(@Body() { email }: EmailStartRequest): Promise<void> {
+    return this.emailCodes.send(email);
+  }
+
+  @Post('email/verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: SignInResponse })
+  async signInWithEmail(
+    @CurrentAuth() auth: AuthContext,
+    @Body() { email, code }: EmailVerifyRequest,
+  ): Promise<SignInResponse> {
+    await this.emailCodes.consume(email, code);
+    return this.auth.signInWithIdentity(auth, {
+      provider: 'email',
+      providerUserId: email,
+      email,
+      emailVerified: true,
     });
   }
 }
