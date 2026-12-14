@@ -8,6 +8,7 @@ import {
   phoneTime,
   pickedTopics,
   preferredFormats,
+  wellbeingGoal,
 } from './mapping.js';
 
 describe('Q1 drains', () => {
@@ -84,6 +85,16 @@ describe('Q3 topics', () => {
 
   it('is empty when not sure', () => {
     expect(pickedTopics({ notSure: true }, rows)).toEqual([]);
+  });
+});
+
+describe('Q4 goal', () => {
+  it.each(['sleep', 'anxiety', 'focus'] as const)('keeps %s', (goal) => {
+    expect(wellbeingGoal({ goal })).toBe(goal);
+  });
+
+  it('is null when not sure', () => {
+    expect(wellbeingGoal({ goal: 'not_sure' })).toBeNull();
   });
 });
 

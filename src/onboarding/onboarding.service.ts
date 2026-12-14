@@ -28,6 +28,7 @@ import {
   phoneTime,
   pickedTopics,
   preferredFormats,
+  wellbeingGoal,
 } from './mapping.js';
 import type { OnboardingResponse, PlanResponse } from './onboarding.dto.js';
 import { parseAnswer } from './parse-answer.js';
@@ -85,10 +86,20 @@ export class OnboardingService {
 
       const answers = completeAnswers(await this.answers(tx, userId));
 
+      const [previous] = await tx
+        .select({
+          drains: userSettings.drainCategories,
+          goal: userSettings.wellbeingGoal,
+        })
+        .from(userSettings)
+        .where(eq(userSettings.userId, userId));
+      const drains = drainCategories(answers.q1_drains);
+      const goal = wellbeingGoal(answers.q4_goal);
       await tx
         .update(userSettings)
         .set({
-          drainCategories: drainCategories(answers.q1_drains),
+          drainCategories: drains,
+          wellbeingGoal: goal,
           phoneTimeEstimate: phoneTime(answers.q2_phone_hours).bucket,
           feedDeliveryTime: deliveryTime(answers.q5_hardest),
           preferredFormats: preferredFormats(answers.q6_format),
@@ -137,16 +148,23 @@ export class OnboardingService {
       await this.adjustFollowers(tx, added, 1);
       await this.adjustFollowers(tx, removed, -1);
       await this.startBackfills(tx, added);
-      if (added.length > 0 || removed.length > 0) {
-        await this.rebuilds.choicesChanged(tx, userId);
-      }
+      const changed =
+        added.length > 0 ||
+        removed.length > 0 ||
+        !sameValues(previous.drains ?? [], drains) ||
+        previous.goal !== goal;
+      const feedWillUpdate =
+        changed && (await this.rebuilds.choicesChanged(tx, userId));
 
       await tx
         .update(users)
         .set({ onboardingCompletedAt: sql`now()` })
         .where(and(eq(users.id, userId), isNull(users.onboardingCompletedAt)));
 
-      return this.buildPlan(tx, userId, answers);
+      return {
+        ...(await this.buildPlan(tx, userId, answers)),
+        feedWillUpdate,
+      };
     });
   }
 
@@ -206,7 +224,10 @@ export class OnboardingService {
     }
     // Completion needed every answer, and none is ever removed.
     const answers = completeAnswers(await this.answers(this.db, userId));
-    return this.buildPlan(this.db, userId, answers);
+    return {
+      ...(await this.buildPlan(this.db, userId, answers)),
+      feedWillUpdate: false,
+    };
   }
 
   /**
@@ -217,7 +238,7 @@ export class OnboardingService {
     db: Reader,
     userId: string,
     answers: Required<Answers>,
-  ): Promise<PlanResponse> {
+  ): Promise<Omit<PlanResponse, 'feedWillUpdate'>> {
     const [settings] = await db
       .select({ deliveryTime: userSettings.feedDeliveryTime })
       .from(userSettings)
@@ -281,6 +302,10 @@ export class OnboardingService {
     }
   }
 }
+
+/** Both without repeats, so order is all that may differ between equal ones. */
+const sameValues = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((value) => b.includes(value));
 
 const missingKeys = (answers: Answers) =>
   ANSWER_KEYS.filter((key) => answers[key] === undefined);

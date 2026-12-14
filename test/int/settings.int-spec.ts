@@ -52,13 +52,13 @@ describe('feed settings', () => {
       .send(body);
 
   /** An anonymous user who finished the quiz: 15 minutes, 18:00, listen. */
-  const onboarded = async () => {
+  const onboarded = async (goal = 'sleep') => {
     const session = await signIn();
     const answers = {
       q1_drains: { notSure: true },
       q2_phone_hours: { skipped: true },
       q3_topics: { notSure: true },
-      q4_goal: { goal: 'sleep' },
+      q4_goal: { goal },
       q5_hardest: { time: 'evening' },
       q6_minutes: { minutes: 15 },
       q6_format: { format: 'listen' },
@@ -98,7 +98,7 @@ describe('feed settings', () => {
     feedMinutes: 15,
     deliveryTime: '18:00',
     readerTextScale: 1,
-    answersSummary: { hardest: 'evening', format: 'listen' },
+    answersSummary: { goal: 'sleep', hardest: 'evening', format: 'listen' },
   };
 
   it('returns the settings and the answers summary', async () => {
@@ -108,6 +108,17 @@ describe('feed settings', () => {
 
     expect(response.body).toEqual(initial);
   });
+
+  it.each(['anxiety', 'focus', 'not_sure'])(
+    'summarises the goal %o',
+    async (goal) => {
+      const { token } = await onboarded(goal);
+
+      const response = await get(token).expect(200);
+
+      expect(response.body).toMatchObject({ answersSummary: { goal } });
+    },
+  );
 
   it('updates both values', async () => {
     const { token, userId } = await onboarded();

@@ -18,6 +18,13 @@ import { contentFormat, phoneTimeEstimate, scrollCategory } from './enums.js';
 
 export const devicePlatform = pgEnum('device_platform', ['ios', 'android']);
 
+/** Q4. `not_sure` is no goal, so it is NULL rather than a value. */
+export const wellbeingGoal = pgEnum('wellbeing_goal', [
+  'sleep',
+  'anxiety',
+  'focus',
+]);
+
 export const users = pgTable('users', {
   id: primaryId(),
   displayName: varchar('display_name', { length: 80 }),
@@ -95,6 +102,7 @@ export const userSettings = pgTable('user_settings', {
   preferredFormats: contentFormat('preferred_formats').array(),
   drainCategories: scrollCategory('drain_categories').array(),
   phoneTimeEstimate: phoneTimeEstimate('phone_time_estimate'),
+  wellbeingGoal: wellbeingGoal('wellbeing_goal'),
   updatedAt: updatedAt(),
 });
 

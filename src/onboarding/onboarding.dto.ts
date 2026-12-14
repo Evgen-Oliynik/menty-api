@@ -105,4 +105,10 @@ export class PlanResponse {
 
   @ApiProperty({ example: 65 })
   balanceStart!: number;
+
+  @ApiProperty({
+    description:
+      "Whether today's feed is being rebuilt. Only completion starts a rebuild",
+  })
+  feedWillUpdate!: boolean;
 }

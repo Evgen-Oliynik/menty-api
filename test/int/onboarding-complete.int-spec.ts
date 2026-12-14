@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -5,8 +6,10 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import type { AuthResponse } from '../../src/auth/auth.dto.js';
+import { localDate } from '../../src/common/time/local-date.js';
 import { DB, type Db } from '../../src/db/db.module.js';
 import {
+  feeds,
   topics,
   usageLimits,
   users,
@@ -179,12 +182,14 @@ describe('onboarding completion', () => {
       topTopics: ['Nature', 'Music'],
       drains: ['social', 'news'],
       balanceStart: 60,
+      feedWillUpdate: false,
     };
     expect(response.body).toEqual(plan);
     expect((await getPlan().expect(200)).body).toEqual(plan);
     expect(await settings()).toMatchObject({
       drainCategories: ['social', 'news'],
       phoneTimeEstimate: 'h4_6',
+      wellbeingGoal: 'focus',
       feedDeliveryTime: '23:00:00',
       preferredFormats: ['listen'],
     });
@@ -207,6 +212,7 @@ describe('onboarding completion', () => {
       q1_drains: { notSure: true },
       q2_phone_hours: { skipped: true },
       q3_topics: { notSure: true },
+      q4_goal: { goal: 'not_sure' },
       q5_hardest: { time: 'not_sure' },
       q6_format: { format: 'do' },
     });
@@ -222,6 +228,7 @@ describe('onboarding completion', () => {
     expect(await settings()).toMatchObject({
       drainCategories: [],
       phoneTimeEstimate: 'not_sure',
+      wellbeingGoal: null,
       preferredFormats: [],
     });
     expect(await topicsOf()).toEqual({});
@@ -383,6 +390,118 @@ describe('onboarding completion', () => {
     expect(await followers()).toBe(1);
 
     await db.delete(userTopics).where(eq(userTopics.userId, other.user.id));
+  });
+
+  it.each([
+    ['anxiety', true, 'anxiety'],
+    ['not_sure', true, null],
+    ['anxiety', false, null],
+  ])(
+    'is backfilled by the migration: %o, completed %o',
+    async (goal, completed, stored) => {
+      await answerAll({ q4_goal: { goal } });
+      if (completed) await complete().expect(200);
+      // As the row was before the column existed.
+      await db
+        .update(userSettings)
+        .set({ wellbeingGoal: null })
+        .where(eq(userSettings.userId, userId));
+      const migration = await readFile(
+        'drizzle/0017_wellbeing_goal.sql',
+        'utf8',
+      );
+
+      await db.execute(
+        sql.raw(migration.slice(migration.indexOf('UPDATE "user_settings"'))),
+      );
+
+      expect((await settings()).wellbeingGoal).toBe(stored);
+    },
+  );
+
+  describe("with today's feed built", () => {
+    const rebuildJobs = async () =>
+      (
+        await db.execute(
+          sql`select 1 from pgboss.job where singleton_key = ${`rebuild:${userId}`}`,
+        )
+      ).rows.length;
+
+    // Empties the queue, so each completion is judged on its own.
+    const dropRebuildJobs = () =>
+      db.execute(
+        sql`delete from pgboss.job where singleton_key = ${`rebuild:${userId}`}`,
+      );
+
+    beforeEach(async () => {
+      await answerAll();
+      await complete().expect(200);
+      await db.insert(feeds).values({
+        userId,
+        localDate: localDate({ timezone: 'Europe/Kyiv' }, new Date()),
+        version: 1,
+        trigger: 'scheduled',
+        itemLimit: 30,
+      });
+    });
+
+    afterEach(async () => {
+      await dropRebuildJobs();
+      await db.delete(feeds).where(eq(feeds.userId, userId));
+    });
+
+    const completeAfter = async (key: string, answer: object) => {
+      await dropRebuildJobs();
+      await save(key, answer);
+      const { feedWillUpdate } = (await complete().expect(200))
+        .body as PlanResponse;
+      expect(await rebuildJobs()).toBe(feedWillUpdate ? 1 : 0);
+      return feedWillUpdate;
+    };
+
+    it.each([
+      ['q1_drains', { categories: ['social'] }],
+      ['q1_drains', { categories: ['social', 'news', 'games'] }],
+      ['q1_drains', { categories: ['social', 'games'] }],
+      ['q1_drains', { notSure: true }],
+      ['q4_goal', { goal: 'anxiety' }],
+      ['q4_goal', { goal: 'not_sure' }],
+    ])('rebuilds after a changed %s: %o', async (key, answer) => {
+      expect(await completeAfter(key, answer)).toBe(true);
+    });
+
+    // Not a row above: the table is read before `nature` exists.
+    it('rebuilds after changed topics', async () => {
+      expect(await completeAfter('q3_topics', { topicIds: [nature] })).toBe(
+        true,
+      );
+    });
+
+    it('rebuilds once a goal is set where there was none', async () => {
+      await completeAfter('q4_goal', { goal: 'not_sure' });
+      expect((await settings()).wellbeingGoal).toBeNull();
+
+      expect(await completeAfter('q4_goal', { goal: 'sleep' })).toBe(true);
+      expect((await settings()).wellbeingGoal).toBe('sleep');
+    });
+
+    it.each([
+      ['q1_drains', { categories: ['news', 'social'] }],
+      ['q1_drains', { categories: ['social', 'news'] }],
+      ['q4_goal', { goal: 'focus' }],
+      ['q6_format', { format: 'read' }],
+    ])('does not rebuild after %s: %o', async (key, answer) => {
+      expect(await completeAfter(key, answer)).toBe(false);
+    });
+
+    it('never reports an update from the plan', async () => {
+      await save('q4_goal', { goal: 'anxiety' });
+      await complete().expect(200);
+
+      expect((await getPlan().expect(200)).body).toMatchObject({
+        feedWillUpdate: false,
+      });
+    });
   });
 
   it('takes two calls at once', async () => {

@@ -5,6 +5,7 @@ import { READER_TEXT_SCALES, type UpdateSettings } from './update-settings.js';
 const FEED_MINUTES = [...answerSchemas.q6_minutes.shape.minutes.values];
 const HARDEST = answerSchemas.q5_hardest.shape.time.options;
 const FORMATS = answerSchemas.q6_format.shape.format.options;
+const GOALS = answerSchemas.q4_goal.shape.goal.options;
 
 type FeedMinutes = (typeof FEED_MINUTES)[number];
 type ReaderTextScale = (typeof READER_TEXT_SCALES)[number];
@@ -25,6 +26,9 @@ export class UpdateSettingsRequest implements UpdateSettings {
 }
 
 export class AnswersSummary {
+  @ApiProperty({ type: String, enum: GOALS })
+  goal!: (typeof GOALS)[number];
+
   @ApiProperty({ type: String, enum: HARDEST })
   hardest!: (typeof HARDEST)[number];
 

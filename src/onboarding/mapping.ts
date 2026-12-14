@@ -4,6 +4,7 @@ import type {
   limitScope,
   phoneTimeEstimate,
   scrollCategory,
+  wellbeingGoal as wellbeingGoalEnum,
 } from '../db/schema/index.js';
 import type { Answers } from './answers.js';
 
@@ -13,10 +14,16 @@ type ScrollCategory = (typeof scrollCategory.enumValues)[number];
 type PhoneTimeEstimate = (typeof phoneTimeEstimate.enumValues)[number];
 type ContentFormat = (typeof contentFormat.enumValues)[number];
 type LimitScope = (typeof limitScope.enumValues)[number];
+type WellbeingGoal = (typeof wellbeingGoalEnum.enumValues)[number];
 
 export const drainCategories = (
   answer: Answered<'q1_drains'>,
 ): ScrollCategory[] => ('categories' in answer ? answer.categories : []);
+
+export const wellbeingGoal = ({
+  goal,
+}: Answered<'q4_goal'>): WellbeingGoal | null =>
+  goal === 'not_sure' ? null : goal;
 
 /** The bucket of the Q2 hours, and what it takes off the starting Balance. */
 export function phoneTime(answer: Answered<'q2_phone_hours'>): {

@@ -20,11 +20,14 @@ export class FeedRebuildService {
     private readonly builder: FeedBuilder,
   ) {}
 
-  /** Call in the transaction that changed the user's topics or sources. */
-  async choicesChanged(tx: JobTx, userId: string): Promise<void> {
-    if (await this.activeFeedDate(tx, userId)) {
-      await this.enqueue(userId, tx);
-    }
+  /**
+   * Call in the transaction that changed what the user's feed is built from.
+   * True when a rebuild was enqueued.
+   */
+  async choicesChanged(tx: JobTx, userId: string): Promise<boolean> {
+    if (!(await this.activeFeedDate(tx, userId))) return false;
+    await this.enqueue(userId, tx);
+    return true;
   }
 
   /** Rebuilds the followers' feeds of today that were built before the topic's backfill ended. */

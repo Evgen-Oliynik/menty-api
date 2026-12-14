@@ -80,14 +80,18 @@ export class SettingsService {
         .where(
           and(
             eq(onboardingAnswers.userId, userId),
-            inArray(onboardingAnswers.questionKey, ['q5_hardest', 'q6_format']),
+            inArray(onboardingAnswers.questionKey, [
+              'q4_goal',
+              'q5_hardest',
+              'q6_format',
+            ]),
           ),
         ),
     ]);
-    // Completion needed both answers, and none is ever removed.
+    // Completion needed these answers, and none is ever removed.
     const answers = Object.fromEntries(
       rows.map((row) => [row.questionKey, row.answer]),
-    ) as Required<Pick<Answers, 'q5_hardest' | 'q6_format'>>;
+    ) as Required<Pick<Answers, 'q4_goal' | 'q5_hardest' | 'q6_format'>>;
 
     return {
       // Only completion and `update` write it, both from the offered lengths.
@@ -99,6 +103,7 @@ export class SettingsService {
       readerTextScale:
         settings.readerTextScale as SettingsResponse['readerTextScale'],
       answersSummary: {
+        goal: answers.q4_goal.goal,
         hardest: answers.q5_hardest.time,
         format: answers.q6_format.format,
       },

@@ -81,6 +81,7 @@ describe('me', () => {
         preferredFormats: null,
         drainCategories: null,
         phoneTimeEstimate: null,
+        wellbeingGoal: null,
         updatedAt: expect.any(Date) as Date,
       },
     ]);
