@@ -1,4 +1,10 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { DB, type Db } from '../db/db.module.js';
@@ -14,6 +20,7 @@ import { AccountsService, type Identity } from './accounts.service.js';
 import type {
   AnonymousSignInRequest,
   AuthResponse,
+  AuthSessionResponse,
   SignInResponse,
   TokenPair,
 } from './auth.dto.js';
@@ -153,6 +160,65 @@ export class AuthService {
       },
       switched,
     };
+  }
+
+  async signOut({ sessionId }: AuthContext): Promise<void> {
+    await this.db
+      .update(authSessions)
+      .set({ revokedAt: sql`now()` })
+      .where(
+        and(eq(authSessions.id, sessionId), isNull(authSessions.revokedAt)),
+      );
+  }
+
+  /** The user's live sessions, the last used first. */
+  async listSessions({
+    userId,
+    sessionId,
+  }: AuthContext): Promise<AuthSessionResponse[]> {
+    const sessions = await this.db
+      .select({
+        id: authSessions.id,
+        platform: devices.platform,
+        osVersion: devices.osVersion,
+        appVersion: devices.appVersion,
+        lastUsedAt: authSessions.lastUsedAt,
+      })
+      .from(authSessions)
+      // A session without a device still signs its holder in, so it is listed.
+      .leftJoin(devices, eq(devices.id, authSessions.deviceId))
+      .where(
+        and(
+          eq(authSessions.userId, userId),
+          isNull(authSessions.revokedAt),
+          gt(authSessions.expiresAt, new Date()),
+        ),
+      )
+      .orderBy(desc(authSessions.lastUsedAt));
+    return sessions.map((session) => ({
+      ...session,
+      lastUsedAt: session.lastUsedAt.toISOString(),
+      current: session.id === sessionId,
+    }));
+  }
+
+  /** Signs another of the user's devices out; repeating it changes nothing. */
+  async revokeSession(
+    { userId, sessionId }: AuthContext,
+    id: string,
+  ): Promise<void> {
+    if (id.toLowerCase() === sessionId) {
+      throw new BadRequestException({
+        code: 'use_sign_out',
+        message: 'Sign out to end the current session',
+      });
+    }
+    const [revoked] = await this.db
+      .update(authSessions)
+      .set({ revokedAt: sql`coalesce(${authSessions.revokedAt}, now())` })
+      .where(and(eq(authSessions.id, id), eq(authSessions.userId, userId)))
+      .returning({ id: authSessions.id });
+    if (!revoked) throw new NotFoundException('Session not found');
   }
 
   /** A device, when the phone had one, and a session on it for the user. */

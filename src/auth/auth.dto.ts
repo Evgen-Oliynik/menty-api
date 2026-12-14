@@ -157,3 +157,27 @@ export class SignInResponse extends AuthResponse {
   })
   switched!: boolean;
 }
+
+/** A device that is signed in. */
+export class AuthSessionResponse {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ enum: devicePlatform.enumValues, nullable: true })
+  platform!: (typeof devicePlatform.enumValues)[number] | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  osVersion!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  appVersion!: string | null;
+
+  @ApiProperty({
+    format: 'date-time',
+    description: 'Its sign-in or latest token refresh',
+  })
+  lastUsedAt!: string;
+
+  @ApiProperty({ description: 'True for the session that asks' })
+  current!: boolean;
+}

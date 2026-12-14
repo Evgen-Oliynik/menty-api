@@ -1,9 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
+  Get,
   HttpCode,
   HttpStatus,
   Logger,
+  Param,
+  ParseUUIDPipe,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -17,6 +21,7 @@ import {
   AnonymousSignInRequest,
   AppleSignInRequest,
   AuthResponse,
+  AuthSessionResponse,
   EmailStartRequest,
   EmailVerifyRequest,
   GoogleSignInRequest,
@@ -122,5 +127,28 @@ export class AuthController {
       email,
       emailVerified: true,
     });
+  }
+
+  @Post('sign-out')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse()
+  signOut(@CurrentAuth() auth: AuthContext): Promise<void> {
+    return this.auth.signOut(auth);
+  }
+
+  @Get('sessions')
+  @ApiOkResponse({ type: [AuthSessionResponse] })
+  sessions(@CurrentAuth() auth: AuthContext): Promise<AuthSessionResponse[]> {
+    return this.auth.listSessions(auth);
+  }
+
+  @Delete('sessions/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse()
+  revokeSession(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.auth.revokeSession(auth, id);
   }
 }
