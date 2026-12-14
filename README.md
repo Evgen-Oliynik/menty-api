@@ -30,8 +30,9 @@ Schema files are in `src/db/schema/`, one per ERD group, re-exported from its
 
 ## Run
 
-From an empty database to a real feed in the app, with job failures and
-`pnpm feed:build` (rebuilds one user's feed and prints scores and reasons):
+From an empty database to a real feed in the app, with job failures,
+`pnpm feed:build` (rebuilds one user's feed and prints scores and reasons) and
+`pnpm filters:preview` (shows what each feed filter's threshold lets through):
 [Running the app by hand](../docs/on-demand/testing.md#running-the-app-by-hand).
 
 ```sh

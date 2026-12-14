@@ -32,7 +32,8 @@
     "seed:filters": "nest build && node dist/filters/seed/seed.cli.js",
     "ingest:run": "nest build && node dist/ingest/ingest-run.cli.js",
     "seed:sources": "nest build && node dist/sources/seed/seed.cli.js",
-    "feed:build": "nest build && node dist/feed/feed-build.cli.js"
+    "feed:build": "nest build && node dist/feed/feed-build.cli.js",
+    "filters:preview": "nest build && node dist/filters/filters-preview.cli.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
