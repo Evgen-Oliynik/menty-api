@@ -3,10 +3,10 @@ import {
   Injectable,
   Logger,
   ServiceUnavailableException,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { createRemoteJWKSet, errors, jwtVerify } from 'jose';
 import type { Identity } from '../accounts.service.js';
+import { rejectedIdentityToken } from './identity-token.js';
 
 export const GOOGLE_JWKS_URL =
   'https://www.googleapis.com/oauth2/v3/certs' as const;
@@ -62,15 +62,7 @@ export class GoogleTokenVerifier {
         displayName: typeof name === 'string' ? name : undefined,
       };
     } catch (error) {
-      // The message only: jose's errors carry the token's claims. It tells
-      // unreachable keys or a wrong client ID apart from a bad token.
-      this.logger.warn(
-        `Google ID token rejected: ${error instanceof Error ? error.message : 'unknown error'}`,
-      );
-      throw new UnauthorizedException({
-        code: 'invalid_identity_token',
-        message: 'Invalid identity token',
-      });
+      throw rejectedIdentityToken(this.logger, 'Google', error);
     }
   }
 }

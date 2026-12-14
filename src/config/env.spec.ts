@@ -27,6 +27,7 @@ describe('validateEnv', () => {
       ...valid,
       PORT: 3000,
       TRUST_PROXY_HOPS: 0,
+      APPLE_BUNDLE_ID: 'com.menty.app',
       JOBS_ENABLED: true,
       YOUTUBE_DAILY_UNITS: 9000,
       TOPIC_LINK_THRESHOLD: 0.82,

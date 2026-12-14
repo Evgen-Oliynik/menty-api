@@ -1,5 +1,14 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsIn,
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  IsString,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
 import { IsIanaTimeZone } from '../common/time/is-iana-time-zone.js';
 import { devicePlatform } from '../db/schema/index.js';
 
@@ -81,6 +90,42 @@ export class GoogleSignInRequest {
   @IsString()
   @IsNotEmpty()
   idToken!: string;
+}
+
+/** Apple's `fullName`; each part may be null, as the phone gives it. */
+export class AppleFullName {
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  givenName?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  familyName?: string | null;
+}
+
+export class AppleSignInRequest {
+  @ApiProperty({ description: 'The identity token Apple gave the app' })
+  @IsString()
+  @IsNotEmpty()
+  identityToken!: string;
+
+  @ApiProperty({ description: 'The authorization code that came with it' })
+  @IsString()
+  @IsNotEmpty()
+  authorizationCode!: string;
+
+  @ApiPropertyOptional({
+    type: AppleFullName,
+    nullable: true,
+    description: 'Apple gives it on the first sign-in only',
+  })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => AppleFullName)
+  fullName?: AppleFullName | null;
 }
 
 /** The answer of every sign-in with a provider. */

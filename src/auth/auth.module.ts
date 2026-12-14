@@ -9,6 +9,17 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import {
+  APPLE_CLIENT_OPTIONS,
+  AppleClient,
+  type AppleClientOptions,
+} from './providers/apple-client.js';
+import {
+  APPLE_JWKS_URL,
+  APPLE_VERIFIER_OPTIONS,
+  AppleTokenVerifier,
+  type AppleVerifierOptions,
+} from './providers/apple-token-verifier.js';
+import {
   GOOGLE_JWKS_URL,
   GOOGLE_VERIFIER_OPTIONS,
   GoogleTokenVerifier,
@@ -50,6 +61,26 @@ import { ACCESS_TOKEN_TTL_SECONDS } from './tokens.js';
       ): GoogleVerifierOptions => ({
         jwksUrl: GOOGLE_JWKS_URL,
         clientId: config.get('GOOGLE_WEB_CLIENT_ID', { infer: true }),
+      }),
+    },
+    AppleTokenVerifier,
+    {
+      provide: APPLE_VERIFIER_OPTIONS,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>): AppleVerifierOptions => ({
+        jwksUrl: APPLE_JWKS_URL,
+        bundleId: config.get('APPLE_BUNDLE_ID', { infer: true }),
+      }),
+    },
+    AppleClient,
+    {
+      provide: APPLE_CLIENT_OPTIONS,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>): AppleClientOptions => ({
+        bundleId: config.get('APPLE_BUNDLE_ID', { infer: true }),
+        teamId: config.get('APPLE_TEAM_ID', { infer: true }),
+        keyId: config.get('APPLE_KEY_ID', { infer: true }),
+        privateKey: config.get('APPLE_PRIVATE_KEY', { infer: true }),
       }),
     },
     { provide: APP_GUARD, useClass: JwtAuthGuard },

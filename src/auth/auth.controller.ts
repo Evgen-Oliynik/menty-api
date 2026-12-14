@@ -3,6 +3,7 @@ import {
   Controller,
   HttpCode,
   HttpStatus,
+  Logger,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -10,6 +11,7 @@ import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   AnonymousSignInRequest,
+  AppleSignInRequest,
   AuthResponse,
   GoogleSignInRequest,
   RefreshRequest,
@@ -18,15 +20,21 @@ import {
 } from './auth.dto.js';
 import { AuthService } from './auth.service.js';
 import { CurrentAuth, type AuthContext } from './current-auth.decorator.js';
+import { AppleClient } from './providers/apple-client.js';
+import { AppleTokenVerifier } from './providers/apple-token-verifier.js';
 import { GoogleTokenVerifier } from './providers/google-token-verifier.js';
 import { Public } from './public.decorator.js';
 
 @UseGuards(ThrottlerGuard)
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(
     private readonly auth: AuthService,
     private readonly google: GoogleTokenVerifier,
+    private readonly apple: AppleTokenVerifier,
+    private readonly appleClient: AppleClient,
   ) {}
 
   @Public()
@@ -54,5 +62,34 @@ export class AuthController {
     // Verified before the transaction: it may have to fetch Google's keys.
     const identity = await this.google.verify(body.idToken);
     return this.auth.signInWithIdentity(auth, identity);
+  }
+
+  @Post('apple')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: SignInResponse })
+  async signInWithApple(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: AppleSignInRequest,
+  ): Promise<SignInResponse> {
+    const identity = await this.apple.verify(body.identityToken);
+    const { givenName, familyName } = body.fullName ?? {};
+    const displayName = [givenName, familyName]
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(' ');
+    // A failure only costs the revoke on delete, so the sign-in goes on.
+    const providerRefreshToken = await this.appleClient
+      .exchangeCode(body.authorizationCode)
+      .catch((error: unknown) => {
+        this.logger.warn(
+          `Apple code exchange failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+        );
+        return undefined;
+      });
+    return this.auth.signInWithIdentity(auth, {
+      ...identity,
+      displayName: displayName || undefined,
+      providerRefreshToken,
+    });
   }
 }

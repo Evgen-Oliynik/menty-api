@@ -80,6 +80,46 @@
         ],
         "type": "object"
       },
+      "AppleFullName": {
+        "properties": {
+          "familyName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "givenName": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AppleSignInRequest": {
+        "properties": {
+          "authorizationCode": {
+            "description": "The authorization code that came with it",
+            "type": "string"
+          },
+          "fullName": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AppleFullName"
+              }
+            ],
+            "description": "Apple gives it on the first sign-in only",
+            "nullable": true,
+            "type": "object"
+          },
+          "identityToken": {
+            "description": "The identity token Apple gave the app",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identityToken",
+          "authorizationCode"
+        ],
+        "type": "object"
+      },
       "AudioPlayback": {
         "properties": {
           "audioUrl": {
@@ -1605,6 +1645,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Any error"
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/apple": {
+      "post": {
+        "operationId": "AuthController_signInWithApple",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleSignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponse"
                 }
               }
             },
