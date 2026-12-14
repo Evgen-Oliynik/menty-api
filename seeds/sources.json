@@ -38,7 +38,6 @@
       {
         "connector": "rss",
         "locator": "https://feeds.bbci.co.uk/news/rss.xml",
-        "topic": "reading",
         "language": "en",
         "fetchIntervalMinutes": 60
       },
